@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FAF9F6">
+  <meta name="description" content="خُطوة: مختبر تفاعلي يشرح أساسيات البرمجة (المتغيرات، الشروط، الحلقات، الدوال، القوائم) بأمثلة Python وJavaScript ومشاهد متحركة.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%235B3FD9%27/%3E%3Ctext x=%2716%27 y=%2724%27 font-size=%2721%27 font-weight=%27700%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27%3E%D8%AE%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>خُطوة | مختبر أساسيات البرمجة</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="custom-bg-layer" id="customBgLayer" aria-hidden="true"></div>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" id="brandLink" href="#" aria-label="خطوة - الصفحة الرئيسية"><span class="brand-icon">خ</span><span><b>خُطوة</b><small>مختبر أساسيات البرمجة</small></span></a>
+      <div class="top-tools">
+        <div class="top-meta">9 مفاهيم · 4 لغات</div>
+        <button class="btn btn-settings" id="settingsToggle" type="button" aria-expanded="false" aria-controls="settingsPanel"><span>الإعدادات</span><i class="chev" aria-hidden="true">▾</i></button>
+        <button class="btn ui-toggle" id="uiToggle" type="button">EN</button>
+      </div>
+    </header>
+
+    <section class="settings-panel panel" id="settingsPanel" aria-label="إعدادات العرض والسرعة" hidden>
+      <div class="settings-group">
+        <span class="settings-label">ألوان الموقع</span>
+        <div class="themes" id="themes" role="group" aria-label="ألوان الموقع">
+          <button class="swatch" type="button" data-pick="paper"><i class="swatch-dot" aria-hidden="true"></i><span>ورقي</span></button>
+          <button class="swatch" type="button" data-pick="ocean"><i class="swatch-dot" aria-hidden="true"></i><span>محيط</span></button>
+          <button class="swatch" type="button" data-pick="forest"><i class="swatch-dot" aria-hidden="true"></i><span>غابة</span></button>
+          <button class="swatch" type="button" data-pick="plum"><i class="swatch-dot" aria-hidden="true"></i><span>برقوق</span></button>
+          <button class="swatch" type="button" data-pick="night"><i class="swatch-dot" aria-hidden="true"></i><span>ليلي</span></button>
+        </div>
+      </div>
+      <div class="settings-group custom-color-group" id="ccGroup" role="group" aria-label="لون مخصّص للتمييز">
+        <button class="btn btn-soft cc-toggle" id="ccToggle" type="button" aria-expanded="false" aria-controls="ccBody"><i class="cc-dot" id="ccDot" aria-hidden="true"></i><span id="ccToggleLabel">لون مخصّص</span><i class="chev" aria-hidden="true">▾</i></button>
+        <div class="cc-body" id="ccBody" hidden>
+          <label class="cc-range"><span id="ccHueLabel">درجة اللون</span><input id="ccHue" class="cc-slider" type="range" min="0" max="360" step="1" dir="ltr"></label>
+          <label class="cc-range"><span id="ccSatLabel">التشبّع</span><input id="ccSat" class="cc-slider" type="range" min="0" max="100" step="1" dir="ltr"></label>
+          <label class="cc-range"><span id="ccLightLabel">السطوع</span><input id="ccLight" class="cc-slider" type="range" min="0" max="100" step="1" dir="ltr"></label>
+          <div class="cc-hex-row">
+            <label for="ccHex" id="ccHexLabel">رمز HEX</label>
+            <input id="ccHex" type="text" dir="ltr" maxlength="7" autocomplete="off" spellcheck="false" aria-describedby="ccErr" aria-invalid="false" value="#5B3FD9">
+          </div>
+          <small class="cc-err" id="ccErr" role="alert"></small>
+          <div class="cc-previews">
+            <div class="cc-prev cc-prev-light" id="ccPrevLight" aria-hidden="true"><span class="cc-cap"></span><span class="cc-btn"></span><span class="cc-link"></span><span class="cc-ratio"></span></div>
+            <div class="cc-prev cc-prev-dark" id="ccPrevDark" aria-hidden="true"><span class="cc-cap"></span><span class="cc-btn"></span><span class="cc-link"></span><span class="cc-ratio"></span></div>
+          </div>
+          <div class="cc-actions">
+            <button class="btn btn-play" id="ccApply" type="button">تطبيق</button>
+            <button class="btn" id="ccCancel" type="button">إلغاء</button>
+            <button class="btn btn-soft" id="ccBack" type="button">الرجوع للوحة الألوان</button>
+          </div>
+        </div>
+        <small class="bg-status" id="ccStatus" role="status"></small>
+      </div>
+      <label class="speed-control" for="speed">
+        <span class="settings-label">السرعة</span>
+        <select id="speed">
+          <option value="1700">هادئة</option>
+          <option value="1050" selected>عادية</option>
+          <option value="550">سريعة</option>
+        </select>
+      </label>
+      <div class="settings-group bg-settings-group" id="bgSettingsGroup">
+        <span class="settings-label">خلفية مخصصة</span>
+        <div class="bg-controls">
+          <input id="bgImageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+          <div class="bg-thumb" id="bgImagePreview" aria-hidden="true"><span class="bg-thumb-empty">افتراضي</span></div>
+          <button class="btn btn-soft bg-btn" id="bgImagePick" type="button">اختر صورة</button>
+          <button class="btn btn-soft bg-btn" id="bgImageReset" type="button" disabled>إعادة للافتراضي</button>
+        </div>
+        <small class="bg-status" id="bgImageStatus" role="status">صورة محلية فقط (PNG/JPG/WebP/GIF حتى 5MB)</small>
+      </div>
+    </section>
+
+    <div class="layout">
+      <aside class="lesson-rail" id="lessonRail">
+        <div class="rail-heading"><span>المسار التعليمي</span><span class="rail-count">01 — 09</span></div>
+        <button class="mobile-lesson-toggle" id="mobileLessonToggle" type="button" aria-expanded="false" aria-controls="lessonNav">
+          <span class="mobile-lesson-meta">
+            <span class="mobile-lesson-badge" id="mobileLessonNum">01 / 09</span>
+            <b id="mobileLessonTitle">الإدخال والإخراج</b>
+          </span>
+          <span class="mobile-lesson-action"><span>تغيير الدرس</span><i class="chev" aria-hidden="true">▾</i></span>
+        </button>
+        <nav id="lessonNav" class="lesson-nav" aria-label="دروس البرمجة"></nav>
+        <div class="rail-heading rail-heading-ai"><span id="aiRailTitle">التعامل مع الذكاء الاصطناعي</span><span class="rail-count">01 — 04</span></div>
+        <nav id="aiNav" class="lesson-nav" aria-label="التعامل مع الذكاء الاصطناعي"></nav>
+        <div class="rail-foot"><span>المفهوم البرمجي ثابت،<br>والصياغة تختلف من لغة إلى أخرى.</span></div>
+      </aside>
+
+      <main class="lesson-workspace" id="lessonWorkspace">
+        <section class="ai-workspace" id="aiWorkspace" hidden>
+          <div class="lesson-heading">
+            <div class="heading-copy"><div class="eyebrow" id="aiEyebrow"></div><h1 id="aiTitle"></h1><p id="aiSub"></p></div>
+            <div class="progress-box"><span id="aiProgress"></span><div class="progress-track"><i id="aiBar"></i></div></div>
+          </div>
+          <section class="panel ai-card"><div class="ai-concept" id="aiConcept"></div></section>
+          <section class="panel ai-card" id="aiWidget"></section>
+          <section class="panel ai-card ai-detail-card"><button class="disclosure-bar" id="aiDetailBtn" type="button" aria-expanded="false" aria-controls="aiDetail"><span></span><i class="chev" aria-hidden="true">▾</i></button><div class="disclosure-body" id="aiDetail" hidden></div></section>
+          <section class="panel ai-card"><b class="ai-quiz-title" id="aiQuizTitle"></b><div id="aiQuiz"></div></section>
+        </section>
+        <section class="lesson-heading">
+          <div class="heading-copy"><div class="eyebrow" id="lessonGroup">أساسيات البرمجة</div><h1 id="lessonTitle"></h1><p id="lessonSub"></p></div>
+          <div class="progress-box"><span id="progressText"></span><div class="progress-track"><i id="progressBar"></i></div></div>
+        </section>
+
+        <p class="first-run-hint" id="firstRunHint">اضغط «شغّل الحركة» لتتبّع تنفيذ الكود خطوةً بخطوة، أو غيّر القيم في المشهد لتجربة حالات جديدة.</p>
+
+        <div class="work-grid">
+          <section class="code-card panel">
+            <div class="card-header"><div><b>الكود</b><small>السطر المظلّل يمثّل الخطوة الحالية</small></div><div class="language-switch" id="langSwitchGroup" role="group" aria-label="لغة المثال"><button class="lang active" type="button" data-lang="python">Python</button><button class="lang" type="button" data-lang="js">JavaScript</button><button class="lang" type="button" data-lang="java">Java</button><button class="lang" type="button" data-lang="cpp">C++</button></div></div>
+            <div class="editor-window"><div class="editor-bar"><span class="traffic"><i></i><i></i><i></i></span><span id="filename">lesson.py</span><span class="editor-spacer"></span><span class="editor-label">مثال تعليمي</span></div><div class="code-content" id="codeContent" dir="ltr"></div></div>
+            <div class="control-row">
+              <button id="playBtn" type="button" class="btn btn-play">▶ <span>شغّل الحركة</span></button>
+              <button id="stepBtn" type="button" class="btn btn-soft">خطوة تالية <span>⏭</span></button>
+              <button id="resetBtn" type="button" class="btn btn-icon" title="إعادة الدرس" aria-label="إعادة الدرس">↺</button>
+            </div>
+            <div class="optional-block">
+              <button class="disclosure-bar" id="explainToggle" type="button" aria-expanded="false" aria-controls="conceptWrap">
+                <span>شرح المفهوم</span>
+                <i class="chev" aria-hidden="true">▾</i>
+              </button>
+              <div class="disclosure-body" id="conceptWrap" hidden>
+                <div class="concept-note"><p id="conceptNote"></p></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="visual-card panel">
+            <div class="card-header visual-header"><div><b>شاهد ما يحدث</b><small id="visualSub">المشهد يتحرك مع تنفيذ الكود</small></div><span class="run-state" id="runState">جاهز</span></div>
+            <div class="stage" id="stage" aria-live="polite"></div>
+            <div class="stage-bottom"><p id="stepExplanation"></p><div class="stage-meta"><span id="stepCounter"></span><span class="step-track" id="stepTrack"></span></div></div>
+          </section>
+        </div>
+
+        <section class="exercise-card panel" id="exercises" aria-labelledby="exTitle">
+          <button class="disclosure-header" id="exercisesToggle" type="button" aria-expanded="false" aria-controls="exCollapse">
+            <span class="disclosure-copy"><b id="exTitle">تمارين الدرس</b><small id="exSub">اختبر فهمك قبل الانتقال إلى الدرس التالي</small></span>
+            <span class="disclosure-end"><span class="run-state" id="exScore">0 / 2</span><i class="chev" aria-hidden="true">▾</i></span>
+          </button>
+          <div class="disclosure-panel" id="exCollapse" hidden>
+            <div id="exBody"></div>
+          </div>
+        </section>
+
+        <section class="flow-card panel" id="flowSection">
+          <button class="disclosure-header" id="flowToggle" type="button" aria-expanded="false" aria-controls="flowCollapse">
+            <span class="disclosure-copy"><b>حوّل الدرس إلى فكرة مشهد</b><small>وصف مشهد جاهز يمكنك نسخه إلى Google Flow</small></span>
+            <span class="disclosure-end"><span class="flow-badge">Flow</span><i class="chev" aria-hidden="true">▾</i></span>
+          </button>
+          <div class="disclosure-panel" id="flowCollapse" hidden>
+            <div class="flow-strip">
+              <button class="btn btn-flow" id="flowBtn" type="button">جهّز نص Flow <span>↗</span></button>
+            </div>
+            <section class="prompt-card" id="promptCard" hidden><div class="prompt-top"><div><b>نص المشهد</b><small>مبني على خطوات الدرس والقيم الحالية</small></div><button id="copyBtn" class="btn btn-soft" type="button">نسخ</button></div><pre id="promptText"></pre></section>
+          </div>
+        </section>
+
+        <section class="skill-card panel" id="skillBuilder" aria-labelledby="skillSectionTitle">
+          <div class="skill-head">
+            <div class="skill-head-copy">
+              <div class="skill-eyebrow" id="skillEyebrow">أداة مستقلة · محلية بالكامل</div>
+              <h2 id="skillSectionTitle">اصنع مهارة مع خُطوة</h2>
+              <p id="skillSectionSub">اختر مجلد مشروعك أو ملفاتك محليًا لبناء ملف <code>SKILL.md</code> منظم من المسارات والملاحظات — دون إرسال أي بيانات إلى أي خادم.</p>
+            </div>
+            <div class="skill-head-actions">
+              <span class="skill-badge" id="skillLocalBadge">SKILL.md · Local</span>
+              <button class="btn btn-soft skill-collapse-btn" id="skillToggle" type="button" aria-expanded="true" aria-controls="skillBody"><span id="skillToggleLabel">طي القسم</span><i class="chev" aria-hidden="true">▾</i></button>
+            </div>
+          </div>
+
+          <div class="skill-body" id="skillBody">
+            <div class="skill-privacy-note" id="skillPrivacyNote">يعمل هذا القسم محليًا بالكامل داخل المتصفح: لا تُرفع الملفات أو المسارات أو المحتويات إلى أي خادم أو واجهة ذكاء اصطناعي، ولا يُنفَّذ أي كود مستورد ولا تُعدَّل الملفات الأصلية.</div>
+
+            <div class="skill-import-bar">
+              <input id="skillFolderInput" type="file" webkitdirectory directory multiple hidden>
+              <input id="skillFilesInput" type="file" multiple hidden>
+              <button class="btn btn-play" id="skillPickFolderBtn" type="button"><span id="skillPickFolderLabel">اختر مجلد المشروع</span></button>
+              <button class="btn btn-soft" id="skillPickFilesBtn" type="button"><span id="skillPickFilesLabel">اختر ملفات (للجوال)</span></button>
+              <button class="btn btn-soft" id="skillClearBtn" type="button" hidden><span id="skillClearLabel">مسح الملفات</span></button>
+              <span class="skill-import-stats" id="skillImportStats" role="status"></span>
+            </div>
+
+            <div class="skill-grid">
+              <div class="skill-col skill-files-col">
+                <div class="skill-subhead">
+                  <b id="skillTreeHeading">شجرة ملفات المشروع والملاحظات</b>
+                  <div class="skill-tree-actions" id="skillTreeActions" hidden>
+                    <button class="mini-btn" id="skillExpandAllBtn" type="button">توسيع الكل</button>
+                    <button class="mini-btn" id="skillCollapseAllBtn" type="button">طي الكل</button>
+                  </div>
+                </div>
+                <div class="skill-tree" id="skillTree"></div>
+
+                <details class="skill-skipped" id="skillSkippedBox" hidden>
+                  <summary id="skillSkippedSummary"></summary>
+                  <ul class="skill-skipped-list" id="skillSkippedList"></ul>
+                </details>
+              </div>
+
+              <div class="skill-col skill-meta-col">
+                <div class="skill-form-group">
+                  <label class="skill-label" for="skillNameInput" id="skillNameLabel">اسم المهارة</label>
+                  <input class="skill-input" id="skillNameInput" type="text" maxlength="80" placeholder="مثال: khatwa-project-guide">
+                  <small class="skill-hint" id="skillSlugHint"></small>
+                </div>
+
+                <div class="skill-form-group">
+                  <label class="skill-label" for="skillDescInput" id="skillDescLabel">وصف المهارة</label>
+                  <textarea class="skill-textarea" id="skillDescInput" rows="2" maxlength="300" placeholder="اشرح متى تُستخدم هذه المهارة وما الذي تساعد على إنجازه."></textarea>
+                </div>
+
+                <div class="skill-form-group">
+                  <div class="skill-subhead">
+                    <label class="skill-label" id="skillStepsLabel">خطوات العمل</label>
+                    <button class="mini-btn" id="skillAddStepBtn" type="button">+ إضافة خطوة</button>
+                  </div>
+                  <div class="skill-steps-list" id="skillStepsList"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="skill-preview-card">
+              <div class="prompt-top">
+                <div>
+                  <b id="skillPreviewHeading">معاينة SKILL.md</b>
+                  <small id="skillPreviewSub">يضم التصدير الافتراضي المسارات المختارة والملاحظات فقط — دون كود خام أو أسرار.</small>
+                </div>
+                <div class="skill-preview-actions">
+                  <button class="btn btn-soft" id="skillCopyBtn" type="button">نسخ Markdown</button>
+                  <button class="btn btn-play" id="skillDownloadBtn" type="button"><span id="skillDownloadLabel">تنزيل SKILL.md</span></button>
+                </div>
+              </div>
+              <pre class="skill-preview-pre" id="skillMarkdownPreview" dir="ltr"></pre>
+            </div>
+          </div>
+        </section>
+
+        <footer class="lesson-footer"><span>الفكرة مشتركة بين لغات عديدة؛ والمثال هنا يوضّحها بصياغة Python أو JavaScript أو Java أو &#x2066;C++&#x2069;.</span><span class="creator-credit">تم إنشاء الموقع بواسطة المهندس محمد رشيد حميد · <a id="creatorLink" href="https://www.instagram.com/m7.ai.g/" target="_blank" rel="noopener noreferrer" aria-label="حساب إنستغرام المهندس محمد رشيد حميد: @m7.ai.g">@m7.ai.g</a></span><span>خُطوة <i>·</i> مختبر بصري</span></footer>
+      </main>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+  <script src="extras.js"></script>
+  <script src="skill-builder.js"></script>
+  <script src="custom-color.js"></script>
+  <script src="ai-track.js"></script>
+</body>
+</html>
