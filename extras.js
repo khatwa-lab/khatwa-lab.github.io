@@ -148,7 +148,7 @@
       const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
         acceptNode(n) {
           const p = n.parentElement;
-          if (!p || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(p.tagName) || p.closest('#codeContent,#exercises,.terminal,#promptText,#skillBuilder,#bgImageStatus,#modeBar,#learningPathView,#workspaceBar,#lessonFlowCallout,#lessonNextBar,#flowStudioView,#skillView')) return NodeFilter.FILTER_REJECT;
+          if (!p || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(p.tagName) || p.closest('#codeContent,#exercises,.terminal,#promptText,#skillBuilder,#bgImageStatus,#modeBar,#learningPathView,#workspaceBar,#lessonFlowCallout,#lessonNextBar,#flowStudioView,#skillView,#executionView')) return NodeFilter.FILTER_REJECT;
           return NodeFilter.FILTER_ACCEPT;
         }
       });

@@ -156,7 +156,7 @@
   }
 
   /* ---------- حالة العرض والتنقل ---------- */
-  let activeView = 'path'; // 'path' | 'lesson' | 'flow' | 'skill'
+  let activeView = 'path'; // 'path' | 'lesson' | 'flow' | 'skill' | 'exec'
   let skillReturnView = 'path';
 
   function buildHash(view) {
@@ -170,6 +170,7 @@
       return `#flow/${cid}`;
     }
     if (view === 'skill') return '#skill';
+    if (view === 'exec') return '#exec';
     return '#path';
   }
 
@@ -177,6 +178,7 @@
     const raw = String(hashStr || '').replace(/^#\/?/, '').trim();
     if (!raw || raw === 'path') return { view: 'path' };
     if (raw === 'skill') return { view: 'skill' };
+    if (raw === 'exec') return { view: 'exec' };
     if (raw === 'flow' || raw.startsWith('flow/')) {
       const part = raw.split('/')[1] || '';
       const found = findLesson('code', part);
@@ -216,7 +218,7 @@
 
   function setView(nextView, opts) {
     const options = opts || {};
-    if (!['path', 'lesson', 'flow', 'skill'].includes(nextView)) nextView = 'path';
+    if (!['path', 'lesson', 'flow', 'skill', 'exec'].includes(nextView)) nextView = 'path';
     if (nextView !== 'lesson' && typeof stopPlayback === 'function') {
       stopPlayback();
     }
@@ -229,6 +231,7 @@
     $('lessonLayout').hidden = activeView !== 'lesson';
     $('flowStudioView').hidden = activeView !== 'flow';
     $('skillView').hidden = activeView !== 'skill';
+    if ($('executionView')) $('executionView').hidden = activeView !== 'exec';
 
     document.querySelectorAll('#modeBar .mode-tab').forEach(btn => {
       const on = btn.dataset.view === activeView;
@@ -253,6 +256,8 @@
 
     if (activeView === 'path') {
       requestAnimationFrame(drawAllConnectors);
+    } else if (activeView === 'exec') {
+      document.dispatchEvent(new CustomEvent('khatwa:exec-open'));
     }
 
     if (options.scroll !== false) {
@@ -270,6 +275,8 @@
         else if (activeView === 'skill') {
           targetEl = $('skillSectionTitle');
           if (targetEl) targetEl.setAttribute('tabindex', '-1');
+        } else if (activeView === 'exec') {
+          targetEl = $('execTitle');
         }
         if (targetEl && typeof targetEl.focus === 'function') {
           targetEl.focus({ preventScroll: true });
@@ -296,6 +303,7 @@
     $('navLessonBadge').textContent = pad2(lessonTabItem.num);
     $('navFlowLabel').textContent = tr('مشاهد Flow', 'Flow prompts');
     $('navSkillLabel').textContent = tr('اصنع مهارة', 'Skill Builder');
+    if ($('navExecLabel')) $('navExecLabel').textContent = tr('مسار التنفيذ', 'Execution view');
   }
 
   function renderPathHero(stats) {
@@ -781,6 +789,8 @@
       setView('flow', { focusTarget: false, replaceHash: true });
     } else if (initial.view === 'skill') {
       setView('skill', { focusTarget: false, replaceHash: true });
+    } else if (initial.view === 'exec') {
+      setView('exec', { focusTarget: false, replaceHash: true });
     } else {
       /* الصفحة الافتراضية: المسار التعليمي مع حفظ التقدم والدرس الحالي */
       const saved = findByKey(LS.get(LAST_KEY, ''));

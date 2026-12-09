@@ -94,6 +94,10 @@
         <span id="navSkillLabel">اصنع مهارة</span>
         <span class="mode-pill" dir="ltr">SKILL.md</span>
       </button>
+      <button class="mode-tab" id="navExecBtn" type="button" data-view="exec">
+        <span id="navExecLabel">مسار التنفيذ</span>
+        <span class="mode-pill" dir="ltr">Python</span>
+      </button>
     </nav>
 
     <section class="learning-path-view" id="learningPathView" aria-labelledby="pathHeroTitle">
@@ -385,6 +389,182 @@
       </section>
     </section>
 
+    <section class="exec-view" id="executionView" aria-labelledby="execTitle" data-mobile-tab="chart" hidden>
+      <div class="exec-head panel">
+        <div class="exec-head-top">
+          <div class="exec-head-copy">
+            <div class="eyebrow" id="execEyebrow">تحليل ساكن محلي 100% · Python فقط · لا يُنفَّذ الكود ولا يُرسل لأي خادم</div>
+            <h2 id="execTitle" tabindex="-1">مسار التنفيذ التفاعلي (Python)</h2>
+            <p id="execSub">اختر مثالاً تمهيدياً أو الصق كود Python لاستكشاف مخطط سير التنفيذ وربط كل عقدة بأسطر الكود المقابلة.</p>
+          </div>
+          <div class="exec-head-tools">
+            <span class="exec-stats-badge" id="execStatsBadge" role="status">الأسطر: 6 · الحجم: 0.2 KB</span>
+            <button class="btn btn-soft exec-scope-btn" id="execScopeToggleBtn" type="button" aria-expanded="false" aria-controls="execScopeCard">النطاق: الكل</button>
+          </div>
+        </div>
+
+        <div class="exec-starters-bar">
+          <span class="flow-picker-label" id="execStartersLabel">أمثلة تمهيدية للمبتدئين:</span>
+          <div class="exec-starters-row">
+            <div class="flow-lesson-pills exec-starter-pills" id="execStarterPills" role="group" aria-label="أمثلة Python التمهيدية"></div>
+            <div class="exec-utility-btns">
+              <button class="btn btn-soft mini-btn" id="execResetBtn" type="button">إعادة المثال</button>
+              <button class="btn btn-soft mini-btn" id="execClearBtn" type="button">مسح</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="exec-progress-bar panel" id="execProgressBar" role="status" aria-live="polite" hidden>
+        <div class="exec-progress-info">
+          <i class="exec-spinner" aria-hidden="true"></i>
+          <span id="execProgressText">جارٍ التحليل الساكن خارج خيط الواجهة...</span>
+        </div>
+        <button class="btn btn-soft exec-cancel-btn" id="execCancelBtn" type="button">إلغاء</button>
+      </div>
+
+      <div class="exec-cancel-notice panel" id="execCancelNotice" role="status" aria-live="polite" hidden>
+        <span id="execCancelNoticeText">تم إلغاء عملية التحليل الجارية فوراً.</span>
+        <button class="btn btn-soft mini-btn" id="execRetryBtn" type="button">إعادة التحليل</button>
+      </div>
+
+      <div class="exec-coverage-banner panel" id="execCoverageBanner" role="status" aria-live="polite" hidden>
+        <div class="exec-cov-rows">
+          <div class="exec-cov-row is-analyzed">
+            <strong id="execCovAnalyzedLabel">تم تحليله:</strong>
+            <span id="execCovAnalyzedVal"></span>
+          </div>
+          <div class="exec-cov-row is-excluded">
+            <strong id="execCovExcludedLabel">لم يتم تحليله:</strong>
+            <span id="execCovExcludedVal"></span>
+          </div>
+        </div>
+        <div class="exec-cov-actions">
+          <button class="btn btn-soft mini-btn" id="execChangeScopeBtn" type="button">تغيير النطاق</button>
+          <button class="btn btn-play mini-btn" id="execAnalyzeFullBtn" type="button">تحليل الملف كاملاً</button>
+        </div>
+      </div>
+
+      <section class="exec-scope-card panel" id="execScopeCard" aria-labelledby="execScopeTitle" hidden>
+        <div class="exec-scope-head">
+          <div>
+            <h3 id="execScopeTitle">اختر دالة كاملة أو منطقة لتحليلها بوضوح</h3>
+            <p class="exec-scope-reason" id="execScopeReason"></p>
+          </div>
+          <div class="exec-scope-head-btns">
+            <button class="btn btn-soft mini-btn" id="execScopeFullBtn" type="button" hidden>تحليل الملف كاملاً</button>
+            <button class="btn btn-soft mini-btn" id="execScopeCloseBtn" type="button">إغلاق</button>
+          </div>
+        </div>
+
+        <div class="exec-scope-filter-row">
+          <input class="skill-input exec-scope-search" id="execScopeSearch" type="search" autocomplete="off" aria-label="ابحث باسم الدالة أو رقم السطر" placeholder="ابحث باسم الدالة أو رقم السطر...">
+          <small class="exec-scope-count" id="execScopeCount"></small>
+        </div>
+
+        <div class="exec-scope-list" id="execScopeList" role="group"></div>
+
+        <div class="exec-custom-range">
+          <span class="exec-custom-label" id="execCustomRangeLabel">أو اختر مدى أسطر مخصّصاً (يُضبط تلقائياً لحدود الدوال والكتل الكاملة):</span>
+          <div class="exec-custom-controls">
+            <label class="exec-range-field"><span id="execCustomFromLabel">من سطر</span><input id="execCustomStart" type="number" min="1" value="1" dir="ltr"></label>
+            <label class="exec-range-field"><span id="execCustomToLabel">إلى سطر</span><input id="execCustomEnd" type="number" min="1" value="100" dir="ltr"></label>
+            <button class="btn btn-soft mini-btn" id="execApplyCustomScopeBtn" type="button">تحليل النطاق المخصّص</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="exec-diag-card panel" id="execDiagCard" role="alert" hidden>
+        <div class="exec-diag-top">
+          <span class="exec-diag-badge" id="execDiagBadge"></span>
+          <code class="exec-diag-loc" id="execDiagLoc" dir="ltr"></code>
+        </div>
+        <p class="exec-diag-msg" id="execDiagMsg"></p>
+        <small class="exec-diag-hint" id="execDiagHint"></small>
+        <div class="exec-diag-actions">
+          <button class="btn btn-soft mini-btn" id="execDiagJumpBtn" type="button">انتقل إلى السطر</button>
+          <button class="btn btn-play mini-btn" id="execDiagScopeBtn" type="button" hidden>اختر دالة أو منطقة للتحليل</button>
+        </div>
+      </div>
+
+      <div class="exec-mobile-tabs panel" id="execMobileTabs" role="tablist" aria-label="التبديل بين الكود والمخطط">
+        <button class="exec-mob-tab" id="execMobCodeTab" type="button" role="tab" aria-selected="false" aria-controls="execCodePane">
+          <span id="execMobCodeLabel">الكود</span>
+        </button>
+        <button class="exec-mob-tab is-active" id="execMobChartTab" type="button" role="tab" aria-selected="true" aria-controls="execChartPane">
+          <span id="execMobChartLabel">المخطط</span>
+        </button>
+      </div>
+
+      <div class="exec-grid">
+        <section class="exec-code-card panel" id="execCodePane" aria-labelledby="execCodeCardTitle">
+          <div class="card-header exec-pane-header">
+            <div>
+              <b id="execCodeCardTitle">كود Python ومفتّش الأسطر</b>
+              <small id="execInspectorTitle">مفتّش الأسطر المرقّم (اضغط أي سطر لتحديد خطوته)</small>
+            </div>
+            <div class="exec-code-header-tools">
+              <span class="run-state exec-line-pill" id="execActiveLineBadge">السطر 2</span>
+              <button class="btn btn-soft mini-btn" id="execEditorCollapseBtn" type="button" aria-expanded="true" aria-controls="execEditorWrap">تصغير المحرّر</button>
+            </div>
+          </div>
+
+          <div class="exec-editor-wrap" id="execEditorWrap">
+            <label class="exec-sr-only" for="execCodeInput" id="execCodeInputLabel">محرّر كود Python</label>
+            <textarea class="exec-textarea" id="execCodeInput" dir="ltr" rows="7" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+          </div>
+
+          <div class="exec-outscope-prompt" id="execOutScopePrompt" role="status" hidden>
+            <span id="execOutScopeText"></span>
+            <button class="btn btn-play mini-btn" id="execOutScopeSwitchBtn" type="button"></button>
+          </div>
+
+          <div class="exec-inspector" id="execInspector" dir="ltr" tabindex="0" role="region" aria-label="أسطر كود Python المرقّمة">
+            <div class="exec-inspector-spacer" id="execInspectorSpacer">
+              <div class="exec-inspector-rows" id="execInspectorRows"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="exec-chart-card panel" id="execChartPane" aria-labelledby="execChartCardTitle">
+          <div class="card-header exec-pane-header">
+            <div>
+              <b id="execChartCardTitle">مخطط سير التنفيذ</b>
+              <small id="execGraphMeta"></small>
+            </div>
+            <div class="exec-chart-tools">
+              <button class="btn btn-soft mini-btn" id="execToggleAllFnsBtn" type="button" hidden>طيّ الدوال</button>
+              <div class="exec-zoom-group" role="group" aria-label="Zoom">
+                <button class="btn btn-soft exec-zoom-btn" id="execZoomOutBtn" type="button" dir="ltr">−</button>
+                <button class="btn btn-soft exec-zoom-btn exec-zoom-pct" id="execZoomResetBtn" type="button" dir="ltr">100%</button>
+                <button class="btn btn-soft exec-zoom-btn" id="execZoomInBtn" type="button" dir="ltr">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="exec-sticky-bar" id="execStickyBar">
+            <span class="exec-sticky-scope" id="execStickyScopePill">كامل الكود</span>
+            <code class="exec-sticky-code" id="execStickyLineCode" dir="ltr"></code>
+            <button class="btn btn-soft mini-btn exec-sticky-jump" id="execStickyShowCodeBtn" type="button">عرض في الكود</button>
+          </div>
+
+          <div class="exec-chart-viewport" id="execChartViewport">
+            <div class="exec-paint-status" id="execPaintStatus" role="status" hidden></div>
+            <div class="exec-empty-state" id="execEmptyState" hidden></div>
+            <div class="exec-svg-host" id="execSvgHost"></div>
+          </div>
+
+          <div class="exec-legend">
+            <span class="exec-leg-item"><i class="exec-leg-icon is-pill" aria-hidden="true"></i><span id="execLegendStart">بداية / نهاية / return</span></span>
+            <span class="exec-leg-item"><i class="exec-leg-icon is-rect" aria-hidden="true"></i><span id="execLegendProcess">عملية / إسناد</span></span>
+            <span class="exec-leg-item"><i class="exec-leg-icon is-para" aria-hidden="true"></i><span id="execLegendIo">إدخال / إخراج</span></span>
+            <span class="exec-leg-item"><i class="exec-leg-icon is-diam" aria-hidden="true"></i><span id="execLegendDecision">شرط if / elif</span></span>
+            <span class="exec-leg-item"><i class="exec-leg-icon is-hex" aria-hidden="true"></i><span id="execLegendLoop">حلقة for / while</span></span>
+          </div>
+        </section>
+      </div>
+    </section>
+
     <footer class="lesson-footer"><span>الفكرة مشتركة بين لغات عديدة؛ والمثال هنا يوضّحها بصياغة Python أو JavaScript أو Java أو &#x2066;C++&#x2069;.</span><span class="creator-credit">تم إنشاء الموقع بواسطة المهندس محمد رشيد حميد · <a id="creatorLink" href="https://www.instagram.com/m7.ai.g/" target="_blank" rel="noopener noreferrer" aria-label="حساب إنستغرام المهندس محمد رشيد حميد: @m7.ai.g">@m7.ai.g</a></span><span>خُطوة <i>·</i> مختبر بصري</span></footer>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -393,6 +573,8 @@
   <script src="skill-builder.js"></script>
   <script src="custom-color.js"></script>
   <script src="ai-track.js"></script>
+  <script src="exec-worker.js"></script>
+  <script src="execution-view.js"></script>
   <script src="learning-path.js"></script>
 </body>
 </html>
