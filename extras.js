@@ -16,7 +16,7 @@
     plum: ['برقوق', 'Plum', '#F7F4F8'],
     night: ['ليلي', 'Night', '#13121A']
   };
-  if (!Object.hasOwn(THEMES, theme)) theme = 'paper';
+  if (!Object.prototype.hasOwnProperty.call(THEMES, theme)) theme = 'paper';
 
   /* ---------- نصوص الواجهة الثابتة ---------- */
   const T = {
@@ -364,7 +364,7 @@
 
   /* ---------- ألوان الموقع ---------- */
   function setTheme(t, save = true) {
-    theme = Object.hasOwn(THEMES, t) ? t : 'paper';
+    theme = Object.prototype.hasOwnProperty.call(THEMES, t) ? t : 'paper';
     if (save) LS.set('khatwa-theme', theme);
     if (theme === 'paper') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', theme);
     const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = THEMES[theme][2];
