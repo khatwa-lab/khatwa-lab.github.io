@@ -84,7 +84,7 @@
       if (!l) return { title: item.id, sub: '' };
       return {
         title: isEn() ? (l.titleEn || l.title) : l.title,
-        sub: l.subtitle || ''
+        sub: isEn() ? (l.subtitleEn || l.subtitle || '') : (l.subtitle || '')
       };
     }
     const aiList = (window.khatwaAiTrack && window.khatwaAiTrack.lessons) || [];
