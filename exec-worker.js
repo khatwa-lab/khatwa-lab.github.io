@@ -2158,17 +2158,31 @@
         if (box.entryPort) {
           box.entryPort = { nodeId: box.entryPort.nodeId, x: box.entryPort.x + ox, y: box.entryPort.y + oy };
         }
-        box.openExits = box.openExits.map(ex => Object.assign({}, ex, { x: ex.x + ox, y: ex.y + oy }));
-        box.loopBreaks = box.loopBreaks.map(b => Object.assign({}, b, { x: b.x + ox, y: b.y + oy }));
-        box.loopContinues = box.loopContinues.map(c => Object.assign({}, c, { x: c.x + ox, y: c.y + oy }));
+        box.openExits = box.openExits.map(ex => Object.assign({}, ex, {
+          x: ex.x + ox,
+          y: ex.y + oy,
+          prePts: ex.prePts ? ex.prePts.map(p => ({ x: p.x + ox, y: p.y + oy })) : undefined
+        }));
+        box.loopBreaks = box.loopBreaks.map(b => Object.assign({}, b, {
+          x: b.x + ox,
+          y: b.y + oy,
+          viaPts: (b.viaPts || [{ x: b.x, y: b.y }]).map(p => ({ x: p.x + ox, y: p.y + oy }))
+        }));
+        box.loopContinues = box.loopContinues.map(c => Object.assign({}, c, {
+          x: c.x + ox,
+          y: c.y + oy,
+          viaPts: (c.viaPts || [{ x: c.x, y: c.y }]).map(p => ({ x: p.x + ox, y: p.y + oy }))
+        }));
         box.entryX += ox;
       }
 
       function routeExitToPort(ex, targetX, targetY) {
-        const pts = [{ x: ex.x, y: ex.y }];
+        const pts = ex.prePts && ex.prePts.length
+          ? ex.prePts.map(p => ({ x: p.x, y: p.y }))
+          : [{ x: ex.x, y: ex.y }];
         if (ex.side === 'right' || ex.side === 'left') {
           const railX = ex.railX !== undefined ? ex.railX : ex.x;
-          if (railX !== ex.x) pts.push({ x: railX, y: ex.y });
+          if (Math.abs(railX - ex.x) > 0.5) pts.push({ x: railX, y: ex.y });
           const midY = Math.max(ex.y + 18, targetY - 16);
           pts.push({ x: railX, y: midY });
           if (Math.abs(railX - targetX) > 0.5) pts.push({ x: targetX, y: midY });
@@ -2192,9 +2206,9 @@
         if (terminalKind === 'return') {
           // لا يوجد خروج مفتوح بعد return
         } else if (terminalKind === 'break') {
-          loopBreaks.push({ nodeId: node.id, x: node.w, y: node.h / 2 });
+          loopBreaks.push({ nodeId: node.id, x: node.w, y: node.h / 2, viaPts: [{ x: node.w, y: node.h / 2 }] });
         } else if (terminalKind === 'continue') {
-          loopContinues.push({ nodeId: node.id, x: 0, y: node.h / 2 });
+          loopContinues.push({ nodeId: node.id, x: 0, y: node.h / 2, viaPts: [{ x: 0, y: node.h / 2 }] });
         } else {
           openExits.push({ nodeId: node.id, x: cx, y: node.h, role: 'next', side: 'bottom' });
         }
@@ -2318,7 +2332,30 @@
             }
           ].concat(trueBox.internalEdges, falseBox.internalEdges);
 
-          const bottomH = bodyTopY + Math.max(trueBox.h, falseBox.h);
+          let bottomH = bodyTopY + Math.max(trueBox.h, falseBox.h);
+          const gapLeftX = leftOffset + shiftRight + trueBox.w;
+          const gapRightX = rightOffset + shiftRight;
+
+          // توجيه continue من العمود الأيمن وbreak من العمود الأيسر عبر الممر الفارغ أسفل الفرعين دون تقاطع أي عقدة
+          let corridorY = bottomH + 10;
+          for (const c of falseBox.loopContinues) {
+            const gx = Math.max(gapLeftX + 10, Math.min(gapRightX - 10, c.x - 12));
+            c.viaPts.push({ x: gx, y: c.y }, { x: gx, y: corridorY });
+            c.x = gx;
+            c.y = corridorY;
+            corridorY += 10;
+          }
+          for (const b of trueBox.loopBreaks) {
+            const gx = Math.min(gapRightX - 10, Math.max(gapLeftX + 10, b.x + 12));
+            b.viaPts.push({ x: gx, y: b.y }, { x: gx, y: corridorY });
+            b.x = gx;
+            b.y = corridorY;
+            corridorY += 10;
+          }
+          if (corridorY > bottomH + 10) {
+            bottomH = corridorY + 2;
+          }
+
           return {
             w: finalW,
             h: bottomH,
@@ -2374,6 +2411,20 @@
           shiftBox(rec.bodyBox, sideColX, bodyDy);
           placedNodes.push(...rec.bodyBox.placedNodes);
           internalEdges.push(...rec.bodyBox.internalEdges);
+
+          let rowBottom = Math.max(decDy + rec.dec.h, bodyDy + rec.bodyBox.h);
+          if (rec.bodyBox.loopContinues.length > 0) {
+            let cy = Math.max(rowBottom + 10, decDy + rec.dec.h + 28);
+            const gutterX = sideColX - 14;
+            for (const c of rec.bodyBox.loopContinues) {
+              c.viaPts.push({ x: gutterX, y: c.y }, { x: gutterX, y: cy });
+              c.x = gutterX;
+              c.y = cy;
+              cy += 10;
+            }
+            rowBottom = Math.max(rowBottom, cy - 2);
+          }
+
           loopBreaks.push(...rec.bodyBox.loopBreaks);
           loopContinues.push(...rec.bodyBox.loopContinues);
 
@@ -2395,7 +2446,6 @@
             openExits.push(Object.assign({}, ex, { side: 'right', railX: mergeRailX }));
           }
 
-          const rowBottom = Math.max(decDy + rec.dec.h, bodyDy + rec.bodyBox.h);
           const nextY = rowBottom + V_GAP;
 
           if (idx < armRecords.length - 1) {
@@ -2493,17 +2543,19 @@
 
         // وصل جميع مخارج جسم الحلقة وتعليمات continue بسهم العودة إلى رأس الحلقة
         const backSources = bodyBox.openExits.concat(
-          bodyBox.loopContinues.map(c => ({ nodeId: c.nodeId, x: c.x, y: c.y, isContinue: true }))
+          bodyBox.loopContinues.map(c => ({ nodeId: c.nodeId, x: c.x, y: c.y, viaPts: c.viaPts, isContinue: true }))
         );
         backSources.forEach((srcPort, bIdx) => {
           let pts;
           if (srcPort.isContinue) {
-            pts = [
-              { x: srcPort.x, y: srcPort.y },
+            const prefix = srcPort.viaPts && srcPort.viaPts.length
+              ? srcPort.viaPts.map(p => ({ x: p.x, y: p.y }))
+              : [{ x: srcPort.x, y: srcPort.y }];
+            pts = prefix.concat([
               { x: backRailX, y: srcPort.y },
               { x: backRailX, y: headMidY },
               { x: headLeftX, y: headMidY }
-            ];
+            ]);
           } else {
             const turnY = Math.max(maxBottomY + 18, srcPort.y + 18);
             maxBottomY = Math.max(maxBottomY, turnY);
@@ -2546,6 +2598,7 @@
             nodeId: brk.nodeId,
             x: brk.x,
             y: brk.y,
+            prePts: brk.viaPts,
             role: 'next',
             side: 'right',
             railX: exitRailX
