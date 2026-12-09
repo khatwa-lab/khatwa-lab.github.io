@@ -4,6 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#FAF9F6">
+  <script>
+    try {
+      const savedTheme = localStorage.getItem('khatwa-theme');
+      if (['ocean', 'forest', 'plum', 'night'].includes(savedTheme)) {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch {}
+  </script>
   <meta name="description" content="خُطوة: مختبر تفاعلي يشرح أساسيات البرمجة (المتغيرات، الشروط، الحلقات، الدوال، القوائم) بأمثلة Python وJavaScript ومشاهد متحركة.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%235B3FD9%27/%3E%3Ctext x=%2716%27 y=%2724%27 font-size=%2721%27 font-weight=%27700%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27%3E%D8%AE%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,6 +40,7 @@
           <button class="swatch" type="button" data-pick="forest"><i class="swatch-dot" aria-hidden="true"></i><span>غابة</span></button>
           <button class="swatch" type="button" data-pick="plum"><i class="swatch-dot" aria-hidden="true"></i><span>برقوق</span></button>
           <button class="swatch" type="button" data-pick="night"><i class="swatch-dot" aria-hidden="true"></i><span>ليلي</span></button>
+          <button class="btn btn-soft" type="button" id="themeReset">إعادة للافتراضي</button>
         </div>
       </div>
       <div class="settings-group custom-color-group" id="ccGroup" role="group" aria-label="لون مخصّص للتمييز">
@@ -71,7 +80,7 @@
           <input id="bgImageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
           <div class="bg-thumb" id="bgImagePreview" aria-hidden="true"><span class="bg-thumb-empty">افتراضي</span></div>
           <button class="btn btn-soft bg-btn" id="bgImagePick" type="button">اختر صورة</button>
-          <button class="btn btn-soft bg-btn" id="bgImageReset" type="button" disabled>إعادة للافتراضي</button>
+          <button class="btn btn-soft bg-btn" id="bgImageReset" type="button" disabled>إعادة الخلفية الافتراضية</button>
         </div>
         <small class="bg-status" id="bgImageStatus" role="status">صورة محلية فقط (PNG/JPG/WebP/GIF حتى 5MB)</small>
       </div>

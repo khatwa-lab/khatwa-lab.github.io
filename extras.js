@@ -16,7 +16,7 @@
     plum: ['برقوق', 'Plum', '#F7F4F8'],
     night: ['ليلي', 'Night', '#13121A']
   };
-  if (!THEMES[theme]) theme = 'paper';
+  if (!Object.hasOwn(THEMES, theme)) theme = 'paper';
 
   /* ---------- نصوص الواجهة الثابتة ---------- */
   const T = {
@@ -85,7 +85,8 @@
     'خلفية مخصصة': 'Custom background',
     'افتراضي': 'Default',
     'اختر صورة': 'Choose image',
-    'إعادة للافتراضي': 'Reset to default'
+    'إعادة للافتراضي': 'Reset to default',
+    'إعادة الخلفية الافتراضية': 'Restore default background'
   };
   const RX = [[/^الخطوة (\d+) من (\d+)$/, (m, a, b) => 'Step ' + a + ' of ' + b]];
 
@@ -362,13 +363,15 @@
   $('uiToggle').addEventListener('click', () => setUI(ui === 'en' ? 'ar' : 'en'));
 
   /* ---------- ألوان الموقع ---------- */
-  function setTheme(t) {
-    theme = THEMES[t] ? t : 'paper'; LS.set('khatwa-theme', theme);
+  function setTheme(t, save = true) {
+    theme = Object.hasOwn(THEMES, t) ? t : 'paper';
+    if (save) LS.set('khatwa-theme', theme);
     if (theme === 'paper') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', theme);
     const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = THEMES[theme][2];
     document.querySelectorAll('.swatch').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pick === theme)));
   }
   document.querySelectorAll('.swatch').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.pick)));
+  $('themeReset').addEventListener('click', () => document.querySelector('.swatch[data-pick="paper"]').click());
 
   /* ---------- خلفية صورة مخصصة (محلية فقط) ---------- */
   const BG_KEY = 'khatwa-custom-bg';
@@ -509,5 +512,5 @@
     });
   })();
 
-  setTheme(theme); applyChrome(); exLesson = null; renderNav(); render(); updateBgStatus();
+  setTheme(theme, false); applyChrome(); exLesson = null; renderNav(); render(); updateBgStatus();
 })();
