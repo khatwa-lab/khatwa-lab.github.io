@@ -24,6 +24,7 @@
     'خُطوة': 'Khatwa',
     'خ': 'K',
     '9 مفاهيم · 4 لغات': '9 concepts · 4 languages',
+    '13 درساً · 4 وحدات · 4 لغات': '13 lessons · 4 units · 4 languages',
     'الإعدادات': 'Settings',
     'ألوان الموقع': 'Site theme',
     'ورقي': 'Paper',
@@ -147,7 +148,7 @@
       const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
         acceptNode(n) {
           const p = n.parentElement;
-          if (!p || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(p.tagName) || p.closest('#codeContent,#exercises,.terminal,#promptText,#skillBuilder,#bgImageStatus')) return NodeFilter.FILTER_REJECT;
+          if (!p || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(p.tagName) || p.closest('#codeContent,#exercises,.terminal,#promptText,#skillBuilder,#bgImageStatus,#modeBar,#learningPathView,#workspaceBar,#lessonFlowCallout,#lessonNextBar,#flowStudioView,#skillView')) return NodeFilter.FILTER_REJECT;
           return NodeFilter.FILTER_ACCEPT;
         }
       });
@@ -227,6 +228,7 @@
     const n = (EX[current.id] || []).length;
     $('exScore').textContent = doneCount(current.id) + ' / ' + n;
     markDone();
+    document.dispatchEvent(new CustomEvent('khatwa:progress-change'));
   }
   function markDone() {
     document.querySelectorAll('#lessonNav .lesson-link').forEach(b => {
@@ -234,6 +236,10 @@
       b.classList.toggle('done', n > 0 && doneCount(b.dataset.lesson) >= n);
     });
   }
+  window.khatwaCodeProgress = {
+    isDone(id) { const n = (EX[id] || []).length; return n > 0 && doneCount(id) >= n; },
+    score(id) { return [doneCount(id), (EX[id] || []).length]; }
+  };
   $('exBody').addEventListener('click', e => {
     const btn = e.target.closest('.ex-opt');
     if (!btn || btn.disabled) return;

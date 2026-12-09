@@ -118,7 +118,39 @@ function renderNav(){
   $('lessonNav').innerHTML = lessons.map((l,i)=>`<button class="lesson-link ${l.id===current.id?'active':''}" data-lesson="${l.id}" type="button"><span class="lesson-number">${String(i+1).padStart(2,'0')}</span><span>${l.title}</span></button>`).join('');
   document.querySelectorAll('#lessonNav .lesson-link').forEach(button=>button.addEventListener('click',()=>selectLesson(button.dataset.lesson)));
 }
-function selectLesson(id){stopPlayback();current=lessons.find(item=>item.id===id);stepIndex=0;$('promptCard').hidden=true;renderNav();render()}
+function syncLiveLessonInputs(){
+  if(current.id==='io'){
+    const ni=$('nameInput');
+    if(ni&&ni.value.trim())userName=ni.value.trim();
+  }else if(current.id==='operators'){
+    [['operandA','operandA'],['operandB','operandB'],['threshold','threshold']].forEach(([id,key])=>{
+      const el=$(id);if(el&&el.value!==''){const v=Number(el.value);if(Number.isFinite(v))labState[key]=Math.min(99,Math.max(0,v));}
+    });
+  }else if(current.id==='if'){
+    const gi=$('gradeInput');if(gi&&gi.value!==''){const v=Number(gi.value);if(Number.isFinite(v))grade=Math.min(100,Math.max(0,v));}
+  }else if(current.id==='for'||current.id==='while'){
+    const ll=$('loopLimit');if(ll&&ll.value!==''){const v=Number(ll.value);if(Number.isFinite(v))labState.loopLimit=Math.min(6,Math.max(1,Math.round(v)));}
+  }else if(current.id==='function'){
+    const fi=$('functionInput');if(fi&&fi.value!==''){const v=Number(fi.value);if(Number.isFinite(v))labState.functionInput=Math.min(99,Math.max(0,v));}
+  }else if(current.id==='list'){
+    const lvi=$('listValuesInput'),lii=$('listIndexInput');
+    if(lvi){
+      const parsed=lvi.value.split(',').map(v=>v.trim()).filter(v=>v!=='').map(Number);
+      if(parsed.length===4&&parsed.every(v=>Number.isFinite(v)))labState.listValues=parsed.map(v=>Math.max(-99,Math.min(999,v)));
+    }
+    if(lii&&lii.value!==''){
+      const nextIdx=Number(lii.value);
+      if(Number.isInteger(nextIdx)&&nextIdx>=0&&nextIdx<=3)labState.listIndex=nextIdx;
+    }
+  }else if(current.id==='debug'){
+    const ft=$('fixToggle');if(ft)labState.fixed=!!ft.checked;
+  }
+}
+function notifyFlowSync(){
+  if($('promptText'))$('promptText').textContent=flowDescription();
+  document.dispatchEvent(new CustomEvent('khatwa:inputs-change',{detail:{lessonId:current.id}}));
+}
+function selectLesson(id){const found=lessons.find(item=>item.id===id);if(!found)return;stopPlayback();current=found;stepIndex=0;renderNav();render();document.dispatchEvent(new CustomEvent('khatwa:lesson-change',{detail:{kind:'code',id:current.id}}));}
 function setLanguage(next){language=next;document.querySelectorAll('.lang').forEach(button=>button.classList.toggle('active',button.dataset.lang===language));render()}
 function render(){
   const steps=getSteps();if(stepIndex>=steps.length)stepIndex=steps.length-1;const step=steps[stepIndex];$('lessonGroup').textContent=current.group;$('lessonTitle').textContent=current.title;$('lessonSub').textContent=current.subtitle;$('conceptNote').innerHTML=current.note;
@@ -128,7 +160,8 @@ function render(){
   $('progressText').textContent=`${String(lessons.indexOf(current)+1).padStart(2,'0')} / ${String(lessons.length).padStart(2,'0')}`; $('progressBar').style.width=`${(lessons.indexOf(current)+1)/lessons.length*100}%`;
   $('stepExplanation').textContent=step.msg;$('stepCounter').textContent=`الخطوة ${stepIndex+1} من ${steps.length}`;$('stepTrack').innerHTML=steps.map((_,i)=>`<i class="step-pip ${i<stepIndex?'done':''} ${i===stepIndex?'current':''}"></i>`).join('');
   $('runState').textContent=timer?'قيد التشغيل':stepIndex===steps.length-1?'اكتمل المثال':'جاهز';$('runState').classList.toggle('running',!!timer);document.body.classList.toggle('is-playing',!!timer);document.body.style.setProperty('--step-speed',`${$('speed').value}ms`);renderScene(step);
-  if(!$('promptCard').hidden)$('promptText').textContent=flowDescription();
+  if($('promptText'))$('promptText').textContent=flowDescription();
+  document.dispatchEvent(new CustomEvent('khatwa:inputs-change',{detail:{lessonId:current.id}}));
 }
 function node(label,value,accent=''){return `<div class="node ${accent}"><span class="node-label">${label}</span><strong>${value}</strong></div>`}
 function arrow(active=true){return `<span class="flow-arrow ${active?'active':''}">›</span>`}
@@ -138,7 +171,7 @@ function renderScene(step){
   if(current.id==='io'){
     const prompt=i===0?'<span class="cursor"></span>':esc(userName);
     const output=i>=2?`&gt; Hello, ${esc(userName)}!`:'&gt; waiting…';
-    inside=`<div class="scene-content"><div class="scene-caption">INPUT → PROCESS → OUTPUT</div><div class="scene-explainer">${node('USER',prompt,'blue')}${arrow(i>=1)}<div class="motion-line"></div>${arrow(i>=2)}${node('PROGRAM','name','mint')}</div>${i===0?`<div class="decision-controls" style="margin-top:18px"><label for="nameInput">جرّب اسمك</label><input id="nameInput" class="name-input" value="${esc(userName)}" maxlength="18"><button class="mini-btn" id="nameApply">تطبيق</button></div>`:''}${terminal(output)}</div>`;
+    inside=`<div class="scene-content"><div class="scene-caption">INPUT → PROCESS → OUTPUT</div><div class="scene-explainer">${node('USER',prompt,'blue')}${arrow(i>=1)}<div class="motion-line"></div>${arrow(i>=2)}${node('PROGRAM','name','mint')}</div><div class="decision-controls" style="margin-top:18px"><label for="nameInput">جرّب اسمك</label><input id="nameInput" class="name-input" value="${esc(userName)}" maxlength="18"><button class="mini-btn" id="nameApply" type="button">تطبيق</button></div>${terminal(output)}</div>`;
   } else if(current.id==='data'){
     const TY={python:['str','int','bool'],js:['string','number','boolean'],java:['String','int','boolean'],cpp:['std::string','int','bool']}[language];const values=[['name','"Ali"',TY[0],i>=0],['score','92',TY[1],i>=1],['passed',boolText(true),TY[2],i>=2]];
     inside=`<div class="scene-content"><div class="scene-caption">VALUES ENTER PROGRAM MEMORY</div><div class="data-rack">${values.map(([name,value,type,on],idx)=>`<div class="data-box ${on&&idx===i?'active':''}"><label>${name}</label><b>${value}</b><span class="type-tag">${type}</span></div>`).join('')}</div><div class="scene-note">كل اسم يرتبط بقيمة ونوع بيانات</div></div>`;
@@ -164,15 +197,20 @@ function renderScene(step){
   $('stage').innerHTML=`<div class="scene" data-step="${stepIndex}">${inside}</div>`;
   const fixToggle=$('fixToggle');if(fixToggle)fixToggle.onchange=()=>{labState.fixed=fixToggle.checked;render()};
   const gradeInput=$('gradeInput');if(gradeInput)gradeInput.oninput=()=>{grade=Number(gradeInput.value);stepIndex=0;render()};
-  const bindNumber=(id,key,min=0,max=99)=>{const input=$(id);if(input)input.onchange=()=>{const value=Number(input.value);if(Number.isFinite(value)){labState[key]=Math.min(max,Math.max(min,value));stepIndex=0;render()}}};
+  const bindNumber=(id,key,min=0,max=99)=>{const input=$(id);if(!input)return;input.oninput=()=>{if(input.value==='')return;const value=Number(input.value);if(Number.isFinite(value)){labState[key]=Math.min(max,Math.max(min,value));notifyFlowSync()}};input.onchange=()=>{const value=Number(input.value);if(Number.isFinite(value)){labState[key]=Math.min(max,Math.max(min,value));stepIndex=0;render()}}};
   bindNumber('operandA','operandA',0,99);bindNumber('operandB','operandB',0,99);bindNumber('threshold','threshold',0,99);bindNumber('loopLimit','loopLimit',1,6);bindNumber('functionInput','functionInput',0,99);
+  const listValuesEl=$('listValuesInput'),listIndexEl=$('listIndexInput');
+  if(listValuesEl)listValuesEl.oninput=()=>{syncLiveLessonInputs();notifyFlowSync()};
+  if(listIndexEl)listIndexEl.oninput=()=>{syncLiveLessonInputs();notifyFlowSync()};
   const listApply=$('listApply');if(listApply)listApply.onclick=()=>{const parsed=$('listValuesInput').value.split(',').map(v=>Number(v.trim()));const nextIndex=Number($('listIndexInput').value);if(parsed.length===4&&parsed.every(v=>Number.isFinite(v))&&Number.isInteger(nextIndex)&&nextIndex>=0&&nextIndex<=3){labState.listValues=parsed.map(v=>Math.max(-99,Math.min(999,v)));labState.listIndex=nextIndex;stepIndex=0;render()}else{$('toast').textContent='أدخل أربعة أعداد وفهرسًا من 0 إلى 3';$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200)}};
+  const nameInputEl=$('nameInput');if(nameInputEl){nameInputEl.oninput=()=>{if(nameInputEl.value.trim()){userName=nameInputEl.value.trim();notifyFlowSync()}};nameInputEl.addEventListener('keydown',e=>{if(e.key==='Enter'){$('nameApply')?.click()}});}
   const nameApply=$('nameApply');if(nameApply)nameApply.onclick=()=>{userName=$('nameInput').value.trim()||randomName();render()};
 }
 function stopPlayback(){if(timer){clearInterval(timer);timer=null}document.body.classList.remove('is-playing');$('playBtn').innerHTML='▶ <span>شغّل الحركة</span>';}
 function nextStep(){const steps=getSteps();if(stepIndex<steps.length-1){stepIndex++;render()}else{$('runState').textContent='اكتمل المثال'}}
 function play(){if(timer){stopPlayback();render();return}if(stepIndex>=getSteps().length-1)stepIndex=0;$('playBtn').innerHTML='Ⅱ <span>إيقاف</span>';timer=setInterval(()=>{if(stepIndex>=getSteps().length-1){stopPlayback();render();return}stepIndex++;render()},Number($('speed').value));render()}
 function flowDescription(){
+  syncLiveLessonInputs();
   const lessonTitle = document.documentElement.lang === 'en' ? (current.titleEn ?? current.title) : current.title;
   const templates={
     io:`A user types the name “${userName}” into a simple input field. The value travels as a glowing token into a program memory box named name. The program combines it with “Hello,” and reveals “Hello, ${userName}!” in a terminal. Show the sequence input → processing → output.`,
@@ -187,8 +225,8 @@ function flowDescription(){
   };
   return `Create a polished 8-second 16:9 educational motion-graphics clip explaining the programming concept “${lessonTitle}”.\n\nVisual style: precise 2D motion design, deep navy background, restrained teal and cyan highlights, clean geometric shapes, smooth eased movement, clear spacing, one continuous scene, no camera shake, no watermark.\n\nSequence: ${templates[current.id]}\n\nAccuracy: preserve the described order and exact values. Use only the labels and numbers specified. Keep text short and clean; do not invent code, steps, values, or extra objects. No voiceover or music.`;
 }
-function showPrompt(){const card=$('promptCard');card.hidden=false;$('promptText').textContent=flowDescription();card.scrollIntoView({behavior:'smooth',block:'nearest'})}
-async function copyPrompt(){const text=flowDescription();if(!$('promptCard').hidden)$('promptText').textContent=text;try{await navigator.clipboard.writeText(text)}catch(error){const temp=document.createElement('textarea');temp.value=text;temp.style.position='fixed';temp.style.opacity='0';document.body.appendChild(temp);temp.select();document.execCommand('copy');temp.remove()}$('toast').textContent='نُسخ نص المشهد — الصقه في Google Flow';$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200)}
+function showPrompt(){const card=$('promptCard');if(card)card.hidden=false;if($('promptText'))$('promptText').textContent=flowDescription();document.dispatchEvent(new CustomEvent('khatwa:inputs-change',{detail:{lessonId:current.id}}));}
+async function copyPrompt(){syncLiveLessonInputs();const text=flowDescription();if($('promptText'))$('promptText').textContent=text;try{await navigator.clipboard.writeText(text)}catch(error){const temp=document.createElement('textarea');temp.value=text;temp.style.position='fixed';temp.style.opacity='0';document.body.appendChild(temp);temp.select();document.execCommand('copy');temp.remove()}$('toast').textContent='نُسخ نص المشهد — الصقه في Google Flow';$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200);document.dispatchEvent(new CustomEvent('khatwa:flow-copied',{detail:{lessonId:current.id,text}}))}
 
-$('playBtn').addEventListener('click',play);$('stepBtn').addEventListener('click',()=>{stopPlayback();nextStep()});$('resetBtn').addEventListener('click',()=>{stopPlayback();stepIndex=0;render()});$('flowBtn').addEventListener('click',showPrompt);$('copyBtn').addEventListener('click',copyPrompt);$('speed').addEventListener('change',()=>{if(timer){stopPlayback();play()}});document.querySelectorAll('.lang').forEach(button=>button.addEventListener('click',()=>setLanguage(button.dataset.lang)));
+$('playBtn').addEventListener('click',play);$('stepBtn').addEventListener('click',()=>{stopPlayback();nextStep()});$('resetBtn').addEventListener('click',()=>{stopPlayback();stepIndex=0;render()});if($('flowBtn'))$('flowBtn').addEventListener('click',showPrompt);$('copyBtn').addEventListener('click',copyPrompt);$('speed').addEventListener('change',()=>{if(timer){stopPlayback();play()}});document.querySelectorAll('.lang').forEach(button=>button.addEventListener('click',()=>setLanguage(button.dataset.lang)));
 renderNav();render();

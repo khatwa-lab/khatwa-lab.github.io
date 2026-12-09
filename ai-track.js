@@ -275,18 +275,29 @@ description: Use when I ask for my weekly status report.
     if (!cur) return;
     $('mobileLessonNum').textContent = `AI ${LESSONS.indexOf(cur) + 1}/${LESSONS.length}`; $('mobileLessonTitle').textContent = t(cur.title);
   }
-  function enter(id) {
+  function enter(id, opts) {
+    const found = LESSONS.find(x => x.id === id);
+    if (!found) return;
     if (typeof stopPlayback === 'function') stopPlayback();
-    cur = LESSONS.find(x => x.id === id);
+    cur = found;
     $('lessonWorkspace').classList.add('ai-mode'); $('aiWorkspace').hidden = false;
     renderLesson(); mobileLabel();
-    const rail = $('lessonRail'); if (rail) { rail.classList.remove('is-open'); $('mobileLessonToggle').setAttribute('aria-expanded', 'false'); }
-    window.scrollTo({ top: 0 });
+    const rail = $('lessonRail'); if (rail && $('mobileLessonToggle')) { rail.classList.remove('is-open'); $('mobileLessonToggle').setAttribute('aria-expanded', 'false'); }
+    if (!opts || opts.scroll !== false) window.scrollTo({ top: 0 });
+    document.dispatchEvent(new CustomEvent('khatwa:lesson-change', { detail: { kind: 'ai', id: cur.id } }));
   }
   function leave() {
     if (!cur) return; cur = null;
     $('lessonWorkspace').classList.remove('ai-mode', 'ai-skill'); $('aiWorkspace').hidden = true; markNav();
   }
+
+  window.khatwaAiTrack = {
+    enter,
+    leave,
+    isDone: id => !!done[id],
+    getCurrent: () => (cur ? cur.id : null),
+    lessons: LESSONS
+  };
 
   /* ---------- ربط ---------- */
   $('aiNav').addEventListener('click', e => { const b = e.target.closest('[data-ai]'); if (b) enter(b.dataset.ai); });
@@ -294,7 +305,7 @@ description: Use when I ask for my weekly status report.
   $('aiQuiz').addEventListener('click', e => {
     const b = e.target.closest('.ex-opt'); if (!b || b.disabled) return;
     const q = cur.quiz, fb = $('aiQuiz').querySelector('.ex-fb');
-    if (+b.dataset.i === q.a) { done[cur.id] = true; saveDone(); renderLesson(); $('aiQuiz').querySelector('.ex-fb').className = 'ex-fb ok'; $('aiQuiz').querySelector('.ex-fb').textContent = '✓ ' + t(TXT.right) + t(q.fb); markNav(); }
+    if (+b.dataset.i === q.a) { done[cur.id] = true; saveDone(); renderLesson(); $('aiQuiz').querySelector('.ex-fb').className = 'ex-fb ok'; $('aiQuiz').querySelector('.ex-fb').textContent = '✓ ' + t(TXT.right) + t(q.fb); markNav(); document.dispatchEvent(new CustomEvent('khatwa:progress-change')); }
     else { b.classList.add('bad'); b.disabled = true; fb.className = 'ex-fb bad'; fb.textContent = '✗ ' + t(TXT.wrong); }
   });
   const baseSelect = selectLesson;
