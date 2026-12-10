@@ -2477,3 +2477,52 @@ html{scrollbar-gutter:stable}
 .path-unit-jump:empty{min-height:58px}
 html.i18n-pending body{visibility:hidden;animation:i18n-reveal 0s 2.5s forwards}
 @keyframes i18n-reveal{to{visibility:visible}}
+
+.path-hero{
+  border-color:var(--line2);
+  padding:clamp(18px,4vw,24px);
+}
+.path-hero-copy h1{font-size:clamp(23px,5vw,28px);line-height:1.35}
+.path-hero-copy p{font-size:15px;line-height:1.7}
+.workspace-bar{border-color:var(--line2);padding:8px 12px}
+.card-header small{font-size:13px;line-height:1.5}
+.mobile-play-dock{border-color:var(--line2)}
+.mob-dock-play{font-weight:700}
+
+.settings-dialog .settings-panel{background:var(--paper)}
+.settings-dialog .modal-sheet-title{font-size:21px}
+.settings-dialog .settings-group{
+  width:100%;
+  min-width:0;
+  padding:12px;
+  border:1px solid var(--line2);
+  border-radius:10px;
+  background:var(--card);
+}
+.settings-dialog .settings-label{font-size:14px}
+.settings-dialog .swatch,
+.btn-settings,
+#playBtn,
+.exec-scope-btn,
+.exec-zoom-btn{min-height:44px}
+.exec-zoom-btn{min-width:44px}
+
+@media(prefers-reduced-motion:no-preference){
+  dialog.modal-sheet[open] .modal-sheet-box{
+    animation:sheet-enter 180ms ease-out both;
+  }
+  dialog.modal-sheet[open]::backdrop{
+    animation:sheet-backdrop 160ms ease-out both;
+  }
+  .path-cta-btn,.mob-dock-play{
+    transition:background-color 150ms ease,border-color 150ms ease,box-shadow 150ms ease;
+  }
+  @keyframes sheet-enter{
+    from{opacity:0;transform:translateY(8px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+  @keyframes sheet-backdrop{
+    from{opacity:0}
+    to{opacity:1}
+  }
+}
