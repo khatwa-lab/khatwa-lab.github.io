@@ -159,13 +159,16 @@ function render(){
   const values={...labState,list0:labState.listValues[0],list1:labState.listValues[1],list2:labState.listValues[2],list3:labState.listValues[3],loopEndPython:labState.loopLimit+1,fixOp:labState.fixed?'+=':'='};const code=current[language].map(line=>line.replace('data-grade>82',`data-grade>${grade}`).replace(/data-value="([A-Za-z0-9]+)">[^<]*/g,(_,key)=>`data-value="${key}">${values[key]}`)).map((line,index)=>`<div class="code-line ${activeLine===index?'current':''}"><span class="line-number">${index+1}</span>${line}</div>`).join('');$('codeContent').innerHTML=code;
   $('progressText').textContent=`${String(lessons.indexOf(current)+1).padStart(2,'0')} / ${String(lessons.length).padStart(2,'0')}`; $('progressBar').style.width=`${(lessons.indexOf(current)+1)/lessons.length*100}%`;
   $('stepExplanation').textContent=step.msg;$('stepCounter').textContent=`الخطوة ${stepIndex+1} من ${steps.length}`;$('stepTrack').innerHTML=steps.map((_,i)=>`<i class="step-pip ${i<stepIndex?'done':''} ${i===stepIndex?'current':''}"></i>`).join('');
+  const sourceRow=$('codeContent').querySelector('.current');
+  if(sourceRow)sourceRow.setAttribute('aria-current','step');
+  $('activeSourceLine').textContent=sourceRow?T2(`السطر ${activeLine+1}`,`Line ${activeLine+1}`):'';
   $('runState').textContent=timer?'قيد التشغيل':stepIndex===steps.length-1?'اكتمل المثال':'جاهز';$('runState').classList.toggle('running',!!timer);document.body.classList.toggle('is-playing',!!timer);document.body.style.setProperty('--step-speed',`${$('speed').value}ms`);renderScene(step);
   if($('promptText'))$('promptText').textContent=flowDescription();
   document.dispatchEvent(new CustomEvent('khatwa:inputs-change',{detail:{lessonId:current.id}}));
 }
 function node(label,value,accent=''){return `<div class="node ${accent}"><span class="node-label">${label}</span><strong>${value}</strong></div>`}
 function arrow(active=true){return `<span class="flow-arrow ${active?'active':''}">›</span>`}
-function terminal(lines,label='OUTPUT'){return `<div class="terminal"><div class="terminal-label"><span>${label}</span><span>● ● ●</span></div>${lines}</div>`}
+function terminal(lines,label='OUTPUT'){return `<div class="terminal"><div class="terminal-label"><span>${label}</span><span aria-hidden="true">● ● ●</span></div><span class="terminal-output">${lines}</span></div>`}
 function renderScene(step){
   let inside='';const i=stepIndex;
   if(current.id==='io'){
@@ -194,7 +197,16 @@ function renderScene(step){
   } else {
     const chosen=labState.listIndex, active=i>=1?chosen:-1;const values=labState.listValues;inside=`<div class="scene-content"><div class="scene-caption">COLLECTION · INDEX STARTS AT ZERO</div><div class="loop-label">scores[index]</div><div class="array-row">${values.map((n,index)=>`<div class="array-cell ${active===index?'selected':''}"><small>${index}</small><b>${n}</b></div>`).join('')}</div>${i>=1?`<div class="array-pointer">index ${chosen} ↓ selected value = ${values[chosen]}</div>`:'<div class="scene-note">غيّر القيم والفهرس وجرّب</div>'}${i>=2?terminal(`&gt; ${values[chosen]}`):''}<div class="decision-controls list-controls"><label for="listValuesInput">القيم (4 أعداد)</label><input id="listValuesInput" value="${values.join(', ')}" aria-label="أدخل أربعة أعداد مفصولة بفواصل"><label for="listIndexInput">الفهرس</label><input id="listIndexInput" type="number" min="0" max="3" value="${chosen}"><button class="mini-btn" id="listApply" type="button">تطبيق</button></div></div>`;
   }
-  $('stage').innerHTML=`<div class="scene" data-step="${stepIndex}">${inside}</div>`;
+  const stage=$('stage');
+  const targets='.node strong,.stat-pill b,.wheel-counter,.array-cell.selected b,.trace-table tbody tr,.terminal-output';
+  const previous=stage.firstElementChild;
+  const before=previous?.dataset.lesson===current.id
+    ? Array.from(previous.querySelectorAll(targets),element=>element.textContent)
+    : [];
+  stage.innerHTML=`<div class="scene" data-lesson="${current.id}" data-step="${stepIndex}">${inside}</div>`;
+  stage.querySelectorAll(targets).forEach((element,index)=>{
+    if(element.textContent!==before[index])element.classList.add('step-value-changed');
+  });
   const fixToggle=$('fixToggle');if(fixToggle)fixToggle.onchange=()=>{labState.fixed=fixToggle.checked;render()};
   const gradeInput=$('gradeInput');if(gradeInput)gradeInput.oninput=()=>{grade=Number(gradeInput.value);stepIndex=0;render()};
   const bindNumber=(id,key,min=0,max=99)=>{const input=$(id);if(!input)return;input.oninput=()=>{if(input.value==='')return;const value=Number(input.value);if(Number.isFinite(value)){labState[key]=Math.min(max,Math.max(min,value));notifyFlowSync()}};input.onchange=()=>{const value=Number(input.value);if(Number.isFinite(value)){labState[key]=Math.min(max,Math.max(min,value));stepIndex=0;render()}}};

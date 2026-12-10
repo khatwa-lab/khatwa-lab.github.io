@@ -235,7 +235,7 @@
           <section class="visual-card panel">
             <div class="card-header visual-header"><div><b>شاهد ما يحدث</b><small id="visualSub">المشهد يتحرك مع تنفيذ الكود</small></div><span class="run-state" id="runState">جاهز</span></div>
             <div class="stage" id="stage" aria-live="polite"></div>
-            <div class="stage-bottom"><p id="stepExplanation"></p><div class="stage-meta"><span id="stepCounter"></span><span class="step-track" id="stepTrack"></span></div></div>
+            <div class="stage-bottom"><p id="stepExplanation"></p><div class="stage-meta"><span id="activeSourceLine" class="active-source-line"></span><span id="stepCounter"></span><span class="step-track" id="stepTrack" aria-hidden="true"></span></div></div>
           </section>
         </div>
 
@@ -289,7 +289,6 @@
       <div class="flow-studio-head panel">
         <div class="flow-studio-top">
           <div class="flow-studio-copy">
-            <div class="eyebrow" id="flowStudioEyebrow">مساحة مخصّصة · نص فقط بدون استهلاك رصيد</div>
             <h2 id="flowStudioTitle" tabindex="-1">أوصاف مشاهد Google Flow</h2>
             <p id="flowStudioSub">يُبنى النص محلياً داخل المتصفح من خطوات الدرس المحدّد وقيمك الحالية. انسخ النص والصقه بنفسك في Google Flow — لا يُولَّد أي فيديو ولا يُستدعى أي API.</p>
           </div>
@@ -322,7 +321,6 @@
         <div class="prompt-top">
           <div>
             <b id="flowPromptCardTitle">نص المشهد الجاهز للنسخ</b>
-            <small id="flowPromptCardSub">يعكس دائماً آخر القيم المدخلة في الدرس المختار</small>
           </div>
           <div class="flow-copy-group">
             <span class="flow-copy-status" id="flowCopyStatus" role="status" aria-live="polite"></span>
@@ -335,7 +333,6 @@
 
     <section class="skill-view" id="skillView" hidden>
       <div class="skill-view-bar panel">
-        <span class="skill-view-hint" id="skillViewHint">أداة محلية مستقلة لبناء ملف <code>SKILL.md</code> من مسارات مشروعك وملاحظاتك.</span>
         <button class="btn btn-soft" id="skillBackBtn" type="button">
           <span class="ws-back-arrow" aria-hidden="true">→</span>
           <span id="skillBackLabel">العودة للمسار</span>
@@ -590,6 +587,8 @@
             <div class="exec-svg-host" id="execSvgHost"></div>
           </div>
 
+          <details class="exec-legend-details">
+          <summary class="disclosure-bar" id="execLegendToggle">مفتاح المخطط</summary>
           <div class="exec-legend">
             <span class="exec-leg-item"><i class="exec-leg-icon is-pill" aria-hidden="true"></i><span id="execLegendStart">بداية / نهاية / return</span></span>
             <span class="exec-leg-item"><i class="exec-leg-icon is-rect" aria-hidden="true"></i><span id="execLegendProcess">عملية / إسناد</span></span>
@@ -597,6 +596,7 @@
             <span class="exec-leg-item"><i class="exec-leg-icon is-diam" aria-hidden="true"></i><span id="execLegendDecision">شرط if / elif</span></span>
             <span class="exec-leg-item"><i class="exec-leg-icon is-hex" aria-hidden="true"></i><span id="execLegendLoop">حلقة for / while</span></span>
           </div>
+          </details>
         </section>
       </div>
     </section>

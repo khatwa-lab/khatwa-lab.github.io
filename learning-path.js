@@ -375,7 +375,7 @@
     } else if (!stats.hasStarted) {
       $('pathHeroEyebrow').textContent = tr(`ابدأ من هنا · الوحدة ${ctaItem.unitNum}: ${unitTitle}`, `Start here · Unit ${ctaItem.unitNum}: ${unitTitle}`);
       $('pathHeroTitle').textContent = tr(`الدرس ${numStr}: ${meta.title}`, `Lesson ${numStr}: ${meta.title}`);
-      $('pathHeroSub').textContent = tr('تقدّم عبر 13 درساً مترابطاً في 4 وحدات واضحة — جميع الدروس مفتوحة للتنقّل الحر أو التعلّم بالترتيب.', 'Progress through 13 connected lessons in 4 clear units — follow the guided order or jump into any unlocked lesson.');
+      $('pathHeroSub').textContent = tr('جرّب كيف يقرأ البرنامج اسمك ويرد عليك.', 'See how a program reads your name and replies.');
       $('pathContinueLabel').textContent = tr(`ابدأ الدرس ${numStr}`, `Start Lesson ${numStr}`);
     } else {
       $('pathHeroEyebrow').textContent = tr(`واصل التعلّم · الوحدة ${ctaItem.unitNum}: ${unitTitle}`, `Continue learning · Unit ${ctaItem.unitNum}: ${unitTitle}`);
@@ -656,11 +656,10 @@
     const curCodeItem = findLesson('code', curId) || codeItems[0];
     const curMeta = getLessonMeta(curCodeItem);
 
-    $('flowStudioEyebrow').textContent = tr('مساحة مخصّصة · نص فقط بدون استهلاك رصيد', 'Dedicated area · Text prompts only, zero credits used');
     $('flowStudioTitle').textContent = tr('أوصاف مشاهد Google Flow', 'Google Flow Scene Prompts');
     $('flowStudioSub').textContent = tr(
-      'يُبنى النص محلياً داخل المتصفح من خطوات الدرس المحدّد وقيمك الحالية. انسخ النص والصقه بنفسك في Google Flow — لا يُولَّد أي وسائط ولا يُستدعى أي API مدفوع.',
-      'Prompts are generated locally in your browser from the selected lesson and its current values. Copy and paste into Google Flow yourself — no media is generated and no paid API or credits are used.'
+      'اختَر درس، وانسخ وصفه إلى Google Flow. النص يتجهّز على جهازك.',
+      'Choose a lesson and copy its prompt to Google Flow. The text is prepared on your device.'
     );
 
     const backArrow = document.querySelector('#flowBackToLessonBtn .ws-back-arrow');
@@ -691,7 +690,6 @@
       `نص المشهد — الدرس ${pad2(curCodeItem.num)}: ${curMeta.title}`,
       `Scene prompt — Lesson ${pad2(curCodeItem.num)}: ${curMeta.title}`
     );
-    $('flowPromptCardSub').textContent = tr('يعكس دائماً آخر القيم المدخلة في الدرس المختار', 'Always reflects the latest values entered in the selected lesson');
     $('copyBtn').textContent = tr('نسخ نص Flow', 'Copy Flow prompt');
 
     if (typeof flowDescription === 'function') {
@@ -702,10 +700,6 @@
   function renderSkillViewChrome() {
     const backArrow = document.querySelector('#skillBackBtn .ws-back-arrow');
     if (backArrow) backArrow.textContent = isEn() ? '←' : '→';
-    $('skillViewHint').innerHTML = tr(
-      'أداة محلية مستقلة لبناء ملف <code>SKILL.md</code> من مسارات مشروعك وملاحظاتك.',
-      'Standalone local tool for building a clean <code>SKILL.md</code> from your project paths and notes.'
-    );
     $('skillBackLabel').textContent = skillReturnView === 'lesson'
       ? tr('العودة إلى الدرس', 'Back to lesson')
       : tr('العودة إلى المسار', 'Back to path');

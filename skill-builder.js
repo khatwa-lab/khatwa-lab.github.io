@@ -56,7 +56,7 @@
     ar: {
       eyebrow: 'أداة مستقلة · محلية بالكامل',
       title: 'اصنع مهارة مع خُطوة',
-      sub: 'اختر مجلد مشروعك أو ملفاتك محليًا لبناء ملف SKILL.md منظم من المسارات والملاحظات — دون إرسال أي بيانات إلى أي خادم.',
+      sub: 'اختر ملفات مشروعك، ثم أضف ملاحظاتك لبناء SKILL.md.',
       collapse: 'طي القسم',
       expand: 'فتح القسم',
       privacy: 'يعمل هذا القسم محليًا بالكامل داخل المتصفح: لا تُرفع الملفات أو المسارات أو المحتويات إلى أي خادم أو واجهة ذكاء اصطناعي، ولا يُنفَّذ أي كود مستورد ولا تُعدَّل الملفات الأصلية.',
@@ -111,7 +111,7 @@
     en: {
       eyebrow: 'Separate tool · 100% local',
       title: 'Create a Skill with Khatwa',
-      sub: 'Pick a local project folder or files to build a clean SKILL.md from relative paths and notes — nothing is ever uploaded.',
+      sub: 'Choose project files, then add notes to build SKILL.md.',
       collapse: 'Collapse',
       expand: 'Expand',
       privacy: 'Runs 100% locally in your browser: no files, paths, or contents are sent to any server or AI API. Imported code is never executed and original files are never modified.',

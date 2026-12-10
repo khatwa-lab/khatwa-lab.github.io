@@ -607,8 +607,8 @@
     );
     $('execTitle').textContent = tr('مسار التنفيذ التفاعلي (Python)', 'Python Execution View');
     $('execSub').textContent = tr(
-      'اختر مثالاً تمهيدياً أو الصق كود Python لاستكشاف مخطط سير التنفيذ وربط كل عقدة بأسطر الكود المقابلة.',
-      'Pick a starter example or paste Python code to inspect its clickable control-flow chart mapped directly to source lines.'
+      'ابدأ بمثال. اضغط على أي خطوة بالمخطط حتى تشوف سطرها.',
+      'Start with an example. Tap a step in the diagram to see its source line.'
     );
 
     $('execStartersLabel').textContent = tr('أمثلة تمهيدية للمبتدئين:', 'Starter examples:');
@@ -655,6 +655,7 @@
     $('execZoomInBtn').setAttribute('aria-label', tr('تكبير المخطط', 'Zoom in'));
     $('execStickyShowCodeBtn').textContent = tr('عرض في الكود', 'View in code');
 
+    $('execLegendToggle').textContent = tr('مفتاح المخطط', 'Diagram legend');
     $('execLegendStart').textContent = tr('بداية / نهاية / return', 'Start / End / return');
     $('execLegendProcess').textContent = tr('عملية / إسناد', 'Process / Assign');
     $('execLegendIo').textContent = tr('إدخال / إخراج', 'I/O (print / input)');
