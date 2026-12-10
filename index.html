@@ -26,65 +26,71 @@
       <a class="brand" id="brandLink" href="#" aria-label="خطوة - الصفحة الرئيسية"><span class="brand-icon">خ</span><span><b>خُطوة</b><small>مختبر أساسيات البرمجة</small></span></a>
       <div class="top-tools">
         <div class="top-meta">13 درساً · 4 وحدات · 4 لغات</div>
-        <button class="btn btn-settings" id="settingsToggle" type="button" aria-expanded="false" aria-controls="settingsPanel"><span>الإعدادات</span><i class="chev" aria-hidden="true">▾</i></button>
+        <button class="btn btn-settings" id="settingsToggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settingsPanel"><span>الإعدادات</span><i class="chev" aria-hidden="true">▾</i></button>
         <button class="btn ui-toggle" id="uiToggle" type="button">EN</button>
       </div>
     </header>
 
-    <section class="settings-panel panel" id="settingsPanel" aria-label="إعدادات العرض والسرعة" hidden>
-      <div class="settings-group">
-        <span class="settings-label">ألوان الموقع</span>
-        <div class="themes" id="themes" role="group" aria-label="ألوان الموقع">
-          <button class="swatch" type="button" data-pick="paper"><i class="swatch-dot" aria-hidden="true"></i><span>ورقي</span></button>
-          <button class="swatch" type="button" data-pick="ocean"><i class="swatch-dot" aria-hidden="true"></i><span>محيط</span></button>
-          <button class="swatch" type="button" data-pick="forest"><i class="swatch-dot" aria-hidden="true"></i><span>غابة</span></button>
-          <button class="swatch" type="button" data-pick="plum"><i class="swatch-dot" aria-hidden="true"></i><span>برقوق</span></button>
-          <button class="swatch" type="button" data-pick="night"><i class="swatch-dot" aria-hidden="true"></i><span>ليلي</span></button>
-          <button class="btn btn-soft" type="button" id="themeReset">إعادة للافتراضي</button>
+    <dialog class="modal-sheet settings-dialog" id="settingsPanel" aria-labelledby="settingsModalTitle">
+      <div class="modal-sheet-box settings-panel panel">
+        <div class="modal-sheet-head">
+          <strong class="modal-sheet-title" id="settingsModalTitle">الإعدادات</strong>
+          <button class="btn btn-icon modal-close-btn" id="settingsCloseBtn" type="button" aria-label="إغلاق الإعدادات">✕</button>
         </div>
-      </div>
-      <div class="settings-group custom-color-group" id="ccGroup" role="group" aria-label="لون مخصّص للتمييز">
-        <button class="btn btn-soft cc-toggle" id="ccToggle" type="button" aria-expanded="false" aria-controls="ccBody"><i class="cc-dot" id="ccDot" aria-hidden="true"></i><span id="ccToggleLabel">لون مخصّص</span><i class="chev" aria-hidden="true">▾</i></button>
-        <div class="cc-body" id="ccBody" hidden>
-          <label class="cc-range"><span id="ccHueLabel">درجة اللون</span><input id="ccHue" class="cc-slider" type="range" min="0" max="360" step="1" dir="ltr"></label>
-          <label class="cc-range"><span id="ccSatLabel">التشبّع</span><input id="ccSat" class="cc-slider" type="range" min="0" max="100" step="1" dir="ltr"></label>
-          <label class="cc-range"><span id="ccLightLabel">السطوع</span><input id="ccLight" class="cc-slider" type="range" min="0" max="100" step="1" dir="ltr"></label>
-          <div class="cc-hex-row">
-            <label for="ccHex" id="ccHexLabel">رمز HEX</label>
-            <input id="ccHex" type="text" dir="ltr" maxlength="7" autocomplete="off" spellcheck="false" aria-describedby="ccErr" aria-invalid="false" value="#5B3FD9">
-          </div>
-          <small class="cc-err" id="ccErr" role="alert"></small>
-          <div class="cc-previews">
-            <div class="cc-prev cc-prev-light" id="ccPrevLight" aria-hidden="true"><span class="cc-cap"></span><span class="cc-btn"></span><span class="cc-link"></span><span class="cc-ratio"></span></div>
-            <div class="cc-prev cc-prev-dark" id="ccPrevDark" aria-hidden="true"><span class="cc-cap"></span><span class="cc-btn"></span><span class="cc-link"></span><span class="cc-ratio"></span></div>
-          </div>
-          <div class="cc-actions">
-            <button class="btn btn-play" id="ccApply" type="button">تطبيق</button>
-            <button class="btn" id="ccCancel" type="button">إلغاء</button>
-            <button class="btn btn-soft" id="ccBack" type="button">الرجوع للوحة الألوان</button>
+        <div class="settings-group">
+          <span class="settings-label">ألوان الموقع</span>
+          <div class="themes" id="themes" role="group" aria-label="ألوان الموقع">
+            <button class="swatch" type="button" data-pick="paper"><i class="swatch-dot" aria-hidden="true"></i><span>ورقي</span></button>
+            <button class="swatch" type="button" data-pick="ocean"><i class="swatch-dot" aria-hidden="true"></i><span>محيط</span></button>
+            <button class="swatch" type="button" data-pick="forest"><i class="swatch-dot" aria-hidden="true"></i><span>غابة</span></button>
+            <button class="swatch" type="button" data-pick="plum"><i class="swatch-dot" aria-hidden="true"></i><span>برقوق</span></button>
+            <button class="swatch" type="button" data-pick="night"><i class="swatch-dot" aria-hidden="true"></i><span>ليلي</span></button>
+            <button class="btn btn-soft" type="button" id="themeReset">إعادة للافتراضي</button>
           </div>
         </div>
-        <small class="bg-status" id="ccStatus" role="status"></small>
-      </div>
-      <label class="speed-control" for="speed">
-        <span class="settings-label">السرعة</span>
-        <select id="speed">
-          <option value="1700">هادئة</option>
-          <option value="1050" selected>عادية</option>
-          <option value="550">سريعة</option>
-        </select>
-      </label>
-      <div class="settings-group bg-settings-group" id="bgSettingsGroup">
-        <span class="settings-label">خلفية مخصصة</span>
-        <div class="bg-controls">
-          <input id="bgImageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
-          <div class="bg-thumb" id="bgImagePreview" aria-hidden="true"><span class="bg-thumb-empty">افتراضي</span></div>
-          <button class="btn btn-soft bg-btn" id="bgImagePick" type="button">اختر صورة</button>
-          <button class="btn btn-soft bg-btn" id="bgImageReset" type="button" disabled>إعادة الخلفية الافتراضية</button>
+        <div class="settings-group custom-color-group" id="ccGroup" role="group" aria-label="لون مخصّص للتمييز">
+          <button class="btn btn-soft cc-toggle" id="ccToggle" type="button" aria-expanded="false" aria-controls="ccBody"><i class="cc-dot" id="ccDot" aria-hidden="true"></i><span id="ccToggleLabel">لون مخصّص</span><i class="chev" aria-hidden="true">▾</i></button>
+          <div class="cc-body" id="ccBody" hidden>
+            <label class="cc-range"><span id="ccHueLabel">درجة اللون</span><input id="ccHue" class="cc-slider" type="range" min="0" max="360" step="1" dir="ltr"></label>
+            <label class="cc-range"><span id="ccSatLabel">التشبّع</span><input id="ccSat" class="cc-slider" type="range" min="0" max="100" step="1" dir="ltr"></label>
+            <label class="cc-range"><span id="ccLightLabel">السطوع</span><input id="ccLight" class="cc-slider" type="range" min="0" max="100" step="1" dir="ltr"></label>
+            <div class="cc-hex-row">
+              <label for="ccHex" id="ccHexLabel">رمز HEX</label>
+              <input id="ccHex" type="text" dir="ltr" maxlength="7" autocomplete="off" spellcheck="false" aria-describedby="ccErr" aria-invalid="false" value="#5B3FD9">
+            </div>
+            <small class="cc-err" id="ccErr" role="alert"></small>
+            <div class="cc-previews">
+              <div class="cc-prev cc-prev-light" id="ccPrevLight" aria-hidden="true"><span class="cc-cap"></span><span class="cc-btn"></span><span class="cc-link"></span><span class="cc-ratio"></span></div>
+              <div class="cc-prev cc-prev-dark" id="ccPrevDark" aria-hidden="true"><span class="cc-cap"></span><span class="cc-btn"></span><span class="cc-link"></span><span class="cc-ratio"></span></div>
+            </div>
+            <div class="cc-actions">
+              <button class="btn btn-play" id="ccApply" type="button">تطبيق</button>
+              <button class="btn" id="ccCancel" type="button">إلغاء</button>
+              <button class="btn btn-soft" id="ccBack" type="button">الرجوع للوحة الألوان</button>
+            </div>
+          </div>
+          <small class="bg-status" id="ccStatus" role="status"></small>
         </div>
-        <small class="bg-status" id="bgImageStatus" role="status">صورة محلية فقط (PNG/JPG/WebP/GIF حتى 5MB)</small>
+        <label class="speed-control" for="speed">
+          <span class="settings-label">السرعة</span>
+          <select id="speed">
+            <option value="1700">هادئة</option>
+            <option value="1050" selected>عادية</option>
+            <option value="550">سريعة</option>
+          </select>
+        </label>
+        <div class="settings-group bg-settings-group" id="bgSettingsGroup">
+          <span class="settings-label">خلفية مخصصة</span>
+          <div class="bg-controls">
+            <input id="bgImageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            <div class="bg-thumb" id="bgImagePreview" aria-hidden="true"><span class="bg-thumb-empty">افتراضي</span></div>
+            <button class="btn btn-soft bg-btn" id="bgImagePick" type="button">اختر صورة</button>
+            <button class="btn btn-soft bg-btn" id="bgImageReset" type="button" disabled>إعادة الخلفية الافتراضية</button>
+          </div>
+          <small class="bg-status" id="bgImageStatus" role="status">صورة محلية فقط (PNG/JPG/WebP/GIF حتى 5MB)</small>
+        </div>
       </div>
-    </section>
+    </dialog>
 
     <nav class="mode-bar panel" id="modeBar" aria-label="أقسام المختبر">
       <button class="mode-tab is-active" id="navPathBtn" type="button" data-view="path" aria-current="page">
@@ -140,6 +146,8 @@
         </div>
       </section>
 
+      <nav class="path-unit-jump panel" id="pathUnitJump" aria-label="الانتقال السريع بين الوحدات"></nav>
+
       <div class="path-units" id="pathUnits"></div>
     </section>
 
@@ -163,17 +171,21 @@
         <div class="workspace-bar panel" id="workspaceBar">
           <button class="btn btn-soft ws-back-btn" id="backToPathBtn" type="button">
             <span class="ws-back-arrow" aria-hidden="true">→</span>
-            <span id="backToPathLabel">المسار التعليمي</span>
+            <span class="ws-back-full" id="backToPathLabel">المسار التعليمي</span>
+            <span class="ws-back-short" id="backToPathShortLabel">المسار</span>
           </button>
-          <div class="ws-context">
+          <button class="btn btn-soft ws-picker-btn" id="wsPickerBtn" type="button" aria-expanded="false" aria-controls="wsPickerMenu">
             <span class="ws-unit-tag" id="wsUnitTag">الوحدة 1</span>
             <strong class="ws-lesson-pos" id="wsLessonPos" dir="ltr">01 / 13</strong>
+            <span class="ws-picker-title" id="wsPickerTitle">الإدخال والإخراج</span>
             <span class="ws-status-pill" id="wsStatusPill">الحالي</span>
-          </div>
+            <i class="chev" aria-hidden="true">▾</i>
+          </button>
           <div class="ws-step-btns">
-            <button class="btn btn-soft ws-step-btn" id="prevLessonBtn" type="button"><span id="prevLessonLabel">السابق</span></button>
-            <button class="btn btn-soft ws-step-btn" id="nextLessonBtn" type="button"><span id="nextLessonLabel">التالي</span></button>
+            <button class="btn btn-soft ws-step-btn" id="prevLessonBtn" type="button"><span class="ws-step-arrow" id="prevLessonArrow" aria-hidden="true">→</span><span class="ws-step-text" id="prevLessonLabel">السابق</span></button>
+            <button class="btn btn-soft ws-step-btn" id="nextLessonBtn" type="button"><span class="ws-step-text" id="nextLessonLabel">التالي</span><span class="ws-step-arrow" id="nextLessonArrow" aria-hidden="true">←</span></button>
           </div>
+          <div class="ws-picker-menu panel" id="wsPickerMenu" role="region" aria-label="قائمة الدروس" hidden></div>
         </div>
 
         <section class="ai-workspace" id="aiWorkspace" hidden>
@@ -219,6 +231,13 @@
             <div class="stage" id="stage" aria-live="polite"></div>
             <div class="stage-bottom"><p id="stepExplanation"></p><div class="stage-meta"><span id="stepCounter"></span><span class="step-track" id="stepTrack"></span></div></div>
           </section>
+        </div>
+
+        <div class="mobile-play-dock panel" id="mobilePlayDock" role="region" aria-label="تحكم سريع بالحركة">
+          <button id="mobPlayBtn" type="button" class="btn btn-play mob-dock-play">▶ <span id="mobPlayLabel">شغّل الحركة</span></button>
+          <button id="mobStepBtn" type="button" class="btn btn-soft mob-dock-step"><span id="mobStepLabel">خطوة</span> <span aria-hidden="true">⏭</span></button>
+          <button id="mobResetBtn" type="button" class="btn btn-icon mob-dock-reset" title="إعادة الدرس" aria-label="إعادة الدرس">↺</button>
+          <span class="mob-dock-counter" id="mobStepBadge" dir="ltr">1 / 3</span>
         </div>
 
         <section class="exercise-card panel" id="exercises" aria-labelledby="exTitle">
@@ -454,34 +473,36 @@
         </div>
       </div>
 
-      <section class="exec-scope-card panel" id="execScopeCard" aria-labelledby="execScopeTitle" hidden>
-        <div class="exec-scope-head">
-          <div>
-            <h3 id="execScopeTitle">اختر دالة كاملة أو منطقة لتحليلها بوضوح</h3>
-            <p class="exec-scope-reason" id="execScopeReason"></p>
+      <dialog class="modal-sheet exec-scope-dialog" id="execScopeCard" aria-labelledby="execScopeTitle">
+        <div class="modal-sheet-box exec-scope-card panel">
+          <div class="exec-scope-head">
+            <div>
+              <h3 id="execScopeTitle">اختر دالة كاملة أو منطقة لتحليلها بوضوح</h3>
+              <p class="exec-scope-reason" id="execScopeReason"></p>
+            </div>
+            <div class="exec-scope-head-btns">
+              <button class="btn btn-soft mini-btn" id="execScopeFullBtn" type="button" hidden>تحليل الملف كاملاً</button>
+              <button class="btn btn-soft mini-btn" id="execScopeCloseBtn" type="button">إغلاق ✕</button>
+            </div>
           </div>
-          <div class="exec-scope-head-btns">
-            <button class="btn btn-soft mini-btn" id="execScopeFullBtn" type="button" hidden>تحليل الملف كاملاً</button>
-            <button class="btn btn-soft mini-btn" id="execScopeCloseBtn" type="button">إغلاق</button>
+
+          <div class="exec-scope-filter-row">
+            <input class="skill-input exec-scope-search" id="execScopeSearch" type="search" autocomplete="off" aria-label="ابحث باسم الدالة أو رقم السطر" placeholder="ابحث باسم الدالة أو رقم السطر...">
+            <small class="exec-scope-count" id="execScopeCount"></small>
+          </div>
+
+          <div class="exec-scope-list" id="execScopeList" role="group"></div>
+
+          <div class="exec-custom-range">
+            <span class="exec-custom-label" id="execCustomRangeLabel">أو اختر مدى أسطر مخصّصاً (يُضبط تلقائياً لحدود الدوال والكتل الكاملة):</span>
+            <div class="exec-custom-controls">
+              <label class="exec-range-field"><span id="execCustomFromLabel">من سطر</span><input id="execCustomStart" type="number" min="1" value="1" dir="ltr"></label>
+              <label class="exec-range-field"><span id="execCustomToLabel">إلى سطر</span><input id="execCustomEnd" type="number" min="1" value="100" dir="ltr"></label>
+              <button class="btn btn-soft mini-btn" id="execApplyCustomScopeBtn" type="button">تحليل النطاق المخصّص</button>
+            </div>
           </div>
         </div>
-
-        <div class="exec-scope-filter-row">
-          <input class="skill-input exec-scope-search" id="execScopeSearch" type="search" autocomplete="off" aria-label="ابحث باسم الدالة أو رقم السطر" placeholder="ابحث باسم الدالة أو رقم السطر...">
-          <small class="exec-scope-count" id="execScopeCount"></small>
-        </div>
-
-        <div class="exec-scope-list" id="execScopeList" role="group"></div>
-
-        <div class="exec-custom-range">
-          <span class="exec-custom-label" id="execCustomRangeLabel">أو اختر مدى أسطر مخصّصاً (يُضبط تلقائياً لحدود الدوال والكتل الكاملة):</span>
-          <div class="exec-custom-controls">
-            <label class="exec-range-field"><span id="execCustomFromLabel">من سطر</span><input id="execCustomStart" type="number" min="1" value="1" dir="ltr"></label>
-            <label class="exec-range-field"><span id="execCustomToLabel">إلى سطر</span><input id="execCustomEnd" type="number" min="1" value="100" dir="ltr"></label>
-            <button class="btn btn-soft mini-btn" id="execApplyCustomScopeBtn" type="button">تحليل النطاق المخصّص</button>
-          </div>
-        </div>
-      </section>
+      </dialog>
 
       <div class="exec-diag-card panel" id="execDiagCard" role="alert" hidden>
         <div class="exec-diag-top">
@@ -506,7 +527,7 @@
       </div>
 
       <div class="exec-grid">
-        <section class="exec-code-card panel" id="execCodePane" aria-labelledby="execCodeCardTitle">
+        <section class="exec-code-card panel" id="execCodePane" data-mobile-code-mode="inspect" aria-labelledby="execCodeCardTitle">
           <div class="card-header exec-pane-header">
             <div>
               <b id="execCodeCardTitle">كود Python ومفتّش الأسطر</b>

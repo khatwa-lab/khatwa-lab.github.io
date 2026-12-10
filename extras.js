@@ -149,7 +149,7 @@
       const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
         acceptNode(n) {
           const p = n.parentElement;
-          if (!p || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(p.tagName) || p.closest('#codeContent,#exercises,.terminal,#promptText,#skillBuilder,#bgImageStatus,#modeBar,#learningPathView,#workspaceBar,#lessonFlowCallout,#lessonNextBar,#flowStudioView,#skillView,#executionView')) return NodeFilter.FILTER_REJECT;
+          if (!p || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(p.tagName) || p.closest('#codeContent,#exercises,.terminal,#promptText,#skillBuilder,#bgImageStatus,#modeBar,#learningPathView,#workspaceBar,#lessonFlowCallout,#lessonNextBar,#flowStudioView,#skillView,#executionView,#mobilePlayDock')) return NodeFilter.FILTER_REJECT;
           return NodeFilter.FILTER_ACCEPT;
         }
       });
@@ -262,7 +262,7 @@
     }
   });
 
-  /* ---------- أقسام قابلة للطي ومحدّد الدرس المدمج على الجوال ---------- */
+  /* ---------- أقسام قابلة للطي ونافذة الإعدادات المعيارية ---------- */
   function bindDisclosure(btnId, panelId) {
     const btn = $(btnId), panel = $(panelId);
     if (!btn || !panel) return;
@@ -272,10 +272,55 @@
       panel.hidden = !next;
     });
   }
-  bindDisclosure('settingsToggle', 'settingsPanel');
   bindDisclosure('explainToggle', 'conceptWrap');
   bindDisclosure('exercisesToggle', 'exCollapse');
   bindDisclosure('flowToggle', 'flowCollapse');
+
+  const settingsBtn = $('settingsToggle'), settingsDialog = $('settingsPanel'), settingsClose = $('settingsCloseBtn');
+  function isSettingsOpen() {
+    if (!settingsDialog) return false;
+    return typeof settingsDialog.open === 'boolean' ? settingsDialog.open : !settingsDialog.hidden;
+  }
+  function openSettingsDialog() {
+    if (!settingsDialog || isSettingsOpen()) return;
+    settingsDialog.hidden = false;
+    if (typeof settingsDialog.showModal === 'function') {
+      try { settingsDialog.showModal(); } catch (e) { settingsDialog.setAttribute('open', ''); }
+    } else {
+      settingsDialog.setAttribute('open', '');
+    }
+    if (settingsBtn) settingsBtn.setAttribute('aria-expanded', 'true');
+  }
+  function closeSettingsDialog(restoreFocus = true) {
+    if (!settingsDialog) return;
+    if (typeof settingsDialog.close === 'function' && settingsDialog.open) {
+      settingsDialog.close();
+    } else {
+      settingsDialog.removeAttribute('open');
+    }
+    if (settingsBtn) {
+      settingsBtn.setAttribute('aria-expanded', 'false');
+      if (restoreFocus && typeof settingsBtn.focus === 'function') settingsBtn.focus();
+    }
+  }
+  if (settingsBtn && settingsDialog) {
+    settingsBtn.addEventListener('click', () => {
+      if (isSettingsOpen()) closeSettingsDialog(true);
+      else openSettingsDialog();
+    });
+    if (settingsClose) settingsClose.addEventListener('click', () => closeSettingsDialog(true));
+    settingsDialog.addEventListener('click', e => {
+      if (e.target === settingsDialog) closeSettingsDialog(true);
+    });
+    settingsDialog.addEventListener('close', () => {
+      if (settingsBtn) {
+        settingsBtn.setAttribute('aria-expanded', 'false');
+        if (document.activeElement === document.body || settingsDialog.contains(document.activeElement)) {
+          settingsBtn.focus();
+        }
+      }
+    });
+  }
 
   const rail = $('lessonRail'), mobToggle = $('mobileLessonToggle');
   function closeMobileLessons() {
@@ -305,12 +350,8 @@
     if (rail && rail.classList.contains('is-open')) {
       closeMobileLessons();
       if (mobToggle) mobToggle.focus();
-    } else if ($('settingsPanel') && !$('settingsPanel').hidden) {
-      $('settingsPanel').hidden = true;
-      if ($('settingsToggle')) {
-        $('settingsToggle').setAttribute('aria-expanded', 'false');
-        $('settingsToggle').focus();
-      }
+    } else if (isSettingsOpen() && typeof settingsDialog.showModal !== 'function') {
+      closeSettingsDialog(true);
     }
   });
 
@@ -347,6 +388,11 @@
     $('resetBtn').setAttribute('aria-label', resetLabel);
     $('themes').setAttribute('aria-label', en ? 'Site theme' : 'ألوان الموقع');
     if ($('settingsPanel')) $('settingsPanel').setAttribute('aria-label', en ? 'Display and speed settings' : 'إعدادات العرض والسرعة');
+    if ($('settingsCloseBtn')) {
+      const closeLbl = en ? 'Close settings' : 'إغلاق الإعدادات';
+      $('settingsCloseBtn').title = closeLbl;
+      $('settingsCloseBtn').setAttribute('aria-label', closeLbl);
+    }
     if ($('brandLink')) $('brandLink').setAttribute('aria-label', en ? 'Khatwa - Home' : 'خطوة - الصفحة الرئيسية');
     if ($('lessonNav')) $('lessonNav').setAttribute('aria-label', en ? 'Programming lessons' : 'دروس البرمجة');
     if ($('langSwitchGroup')) $('langSwitchGroup').setAttribute('aria-label', en ? 'Example language' : 'لغة المثال');

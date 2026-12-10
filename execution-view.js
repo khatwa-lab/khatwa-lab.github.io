@@ -36,8 +36,10 @@
     errorLine: null,
     outOfScopeCandidate: null,
     mobileTab: 'chart',         // 'code' | 'chart'
+    mobileCodeMode: 'inspect',  // 'inspect' | 'edit' (<= 600px)
     editorCompact: false,
     zoom: 1,
+    zoomMode: 'auto',           // 'auto' | 'manual'
     jobSeq: 0,
     inFlightJobId: null,
     isAnalyzing: false,
@@ -58,6 +60,47 @@
   const nodeDomMap = new Map();
   const edgeDomMap = new Map();
   const lineToNodeMap = new Map();
+
+  const isNarrowCodeMobile = () => window.innerWidth <= 600;
+  const isMobileChart = () => window.innerWidth <= 640;
+
+  function centerPillInRail(rail, pill) {
+    if (!rail || !pill || rail.scrollWidth <= rail.clientWidth + 2) return;
+    const rRect = rail.getBoundingClientRect();
+    const pRect = pill.getBoundingClientRect();
+    if (!rRect.width || !pRect.width) return;
+    const delta = (pRect.left + pRect.width / 2) - (rRect.left + rRect.width / 2);
+    if (Math.abs(delta) > 4) {
+      rail.scrollBy({ left: delta, behavior: 'auto' });
+    }
+  }
+
+  function renderEditorToggleText() {
+    const btn = $('execEditorCollapseBtn');
+    const pane = $('execCodePane');
+    if (!btn) return;
+    if (pane) pane.setAttribute('data-mobile-code-mode', state.mobileCodeMode);
+    if (isNarrowCodeMobile()) {
+      const editing = state.mobileCodeMode === 'edit';
+      btn.textContent = editing
+        ? tr('مفتّش الأسطر ☰', 'Line inspector ☰')
+        : tr('تحرير الكود ✎', 'Edit code ✎');
+      btn.setAttribute('aria-expanded', String(editing));
+    } else {
+      btn.textContent = state.editorCompact
+        ? tr('توسيع المحرّر', 'Expand editor')
+        : tr('تصغير المحرّر', 'Compact editor');
+      btn.setAttribute('aria-expanded', String(!state.editorCompact));
+    }
+  }
+
+  function setMobileCodeMode(mode) {
+    state.mobileCodeMode = mode === 'edit' ? 'edit' : 'inspect';
+    renderEditorToggleText();
+    if (state.mobileCodeMode === 'inspect') {
+      requestAnimationFrame(() => renderInspectorWindow());
+    }
+  }
 
   /* ---------- تنسيق الأرقام والنطاقات بالعربية والإنجليزية ---------- */
   function fmtNum(n) {
@@ -578,6 +621,10 @@
         <span>${esc(title)}</span>
       </button>`;
     }).join('');
+    requestAnimationFrame(() => {
+      const bar = $('execStarterPills');
+      if (bar) centerPillInRail(bar, bar.querySelector('.exec-starter-pill.is-active'));
+    });
 
     $('execResetBtn').textContent = tr('إعادة المثال', 'Reset example');
     $('execClearBtn').textContent = tr('مسح', 'Clear');
@@ -594,10 +641,7 @@
       '# الصق كود Python هنا...\nx = 10\nprint(x)',
       '# Paste Python code here...\nx = 10\nprint(x)'
     );
-    $('execEditorCollapseBtn').textContent = state.editorCompact
-      ? tr('توسيع المحرّر', 'Expand editor')
-      : tr('تصغير المحرّر', 'Compact editor');
-    $('execEditorCollapseBtn').setAttribute('aria-expanded', String(!state.editorCompact));
+    renderEditorToggleText();
 
     $('execInspectorTitle').textContent = tr(
       'مفتّش الأسطر المرقّم (اضغط أي سطر لتحديد خطوته)',
@@ -607,7 +651,7 @@
 
     $('execChartCardTitle').textContent = tr('مخطط سير التنفيذ', 'Control-Flow Chart');
     $('execZoomOutBtn').setAttribute('aria-label', tr('تصغير المخطط', 'Zoom out'));
-    $('execZoomResetBtn').setAttribute('aria-label', tr('إعادة التكبير 100%', 'Reset zoom to 100%'));
+    syncZoomResetLabel();
     $('execZoomInBtn').setAttribute('aria-label', tr('تكبير المخطط', 'Zoom in'));
     $('execStickyShowCodeBtn').textContent = tr('عرض في الكود', 'View in code');
 
@@ -651,6 +695,7 @@
       btn.textContent = tr('النطاق: الكل', 'Scope: Full');
       btn.classList.remove('is-scoped');
     }
+    btn.setAttribute('aria-haspopup', 'dialog');
     btn.setAttribute('aria-expanded', String(state.scopeCardOpen));
   }
 
@@ -703,16 +748,27 @@
     fullBtn.hidden = !state.fullFitsBudget;
   }
 
-  /* ---------- بطاقة اختيار الدالة أو المنطقة الصريحة (Scope Picker) ---------- */
+  /* ---------- نافذة اختيار الدالة أو المنطقة الصريحة (Scope Picker Dialog) ---------- */
   function renderScopeCard() {
     const card = $('execScopeCard');
     if (!card) return;
     if (!state.scopeCardOpen || !state.outline) {
-      card.hidden = true;
+      if (typeof card.close === 'function' && card.open) {
+        card.close();
+      } else {
+        card.removeAttribute('open');
+      }
       renderScopeToggleButton();
       return;
     }
     card.hidden = false;
+    if (typeof card.showModal === 'function') {
+      if (!card.open) {
+        try { card.showModal(); } catch (e) { card.setAttribute('open', ''); }
+      }
+    } else {
+      card.setAttribute('open', '');
+    }
     renderScopeToggleButton();
 
     $('execScopeTitle').textContent = tr(
@@ -733,8 +789,8 @@
     }
 
     const closeBtn = $('execScopeCloseBtn');
-    closeBtn.textContent = tr('إغلاق', 'Close');
-    closeBtn.hidden = !!state.needsScopeReason && !state.graph;
+    closeBtn.textContent = tr('إغلاق ✕', 'Close ✕');
+    closeBtn.hidden = false;
 
     const fullScopeBtn = $('execScopeFullBtn');
     fullScopeBtn.textContent = tr('تحليل الملف كاملاً', 'Analyze full input');
@@ -1256,6 +1312,27 @@
     }
   }
 
+  function computeFitZoom(layoutWidth) {
+    if (!isMobileChart() || !layoutWidth) return 1;
+    const vp = $('execChartViewport');
+    const vpW = (vp && vp.clientWidth > 80) ? (vp.clientWidth - 12) : Math.max(250, window.innerWidth - 68);
+    if (layoutWidth <= vpW) return 1;
+    return Math.max(0.55, Math.min(1, Math.floor((vpW / layoutWidth) * 100) / 100));
+  }
+
+  function syncZoomResetLabel() {
+    const btn = $('execZoomResetBtn');
+    if (!btn) return;
+    const pct = `${Math.round(state.zoom * 100)}%`;
+    btn.textContent = pct;
+    const fitZ = state.lastLayout ? computeFitZoom(state.lastLayout.width) : 1;
+    if (fitZ < 0.99) {
+      btn.setAttribute('aria-label', tr(`التبديل بين ملاءمة العرض و100% (حالياً ${pct})`, `Toggle fit-to-width and 100% (current ${pct})`));
+    } else {
+      btn.setAttribute('aria-label', tr('إعادة التكبير 100%', 'Reset zoom to 100%'));
+    }
+  }
+
   function applyZoomTransform() {
     const svg = $('execSvg');
     if (!svg || !state.lastLayout) return;
@@ -1263,7 +1340,7 @@
     const scaledH = Math.round(state.lastLayout.height * state.zoom);
     svg.setAttribute('width', String(scaledW));
     svg.setAttribute('height', String(scaledH));
-    $('execZoomResetBtn').textContent = `${Math.round(state.zoom * 100)}%`;
+    syncZoomResetLabel();
   }
 
   function renderGraphProgressive(graph) {
@@ -1290,6 +1367,9 @@
     emptyEl.hidden = true;
     const layout = computeActiveLayout(graph);
     state.lastLayout = layout;
+    if (state.zoomMode === 'auto') {
+      state.zoom = computeFitZoom(layout.width);
+    }
 
     const svg = createSvgEl('svg', {
       id: 'execSvg',
@@ -1388,7 +1468,7 @@
     host.innerHTML = '';
     host.appendChild(svg);
     renderGraphMeta();
-    $('execZoomResetBtn').textContent = `${Math.round(state.zoom * 100)}%`;
+    syncZoomResetLabel();
 
     /* الدفعة الأولى الفورية (< 16 ms) متبوعة بدفعات requestAnimationFrame */
     const nodes = layout.visibleNodes;
@@ -1676,16 +1756,23 @@
 
     if (state.mobileTab === 'code') {
       requestAnimationFrame(() => {
+        renderEditorToggleText();
         if (state.highlightStart) {
           scrollToSourceLine(state.highlightStart, state.highlightEnd, { syncEditor: false });
         } else {
           renderInspectorWindow();
         }
       });
-    } else if (state.selectedNodeId && state.graph) {
+    } else {
       requestAnimationFrame(() => {
-        const node = state.graph.nodes.find(n => n.id === state.selectedNodeId);
-        if (node) scrollChartToNode(node);
+        if (state.zoomMode === 'auto' && state.lastLayout) {
+          state.zoom = computeFitZoom(state.lastLayout.width);
+          applyZoomTransform();
+        }
+        if (state.selectedNodeId && state.graph) {
+          const node = state.graph.nodes.find(n => n.id === state.selectedNodeId);
+          if (node) scrollChartToNode(node);
+        }
       });
     }
   }
@@ -1714,6 +1801,7 @@
     state.selectedNodeId = null;
     state.outOfScopeCandidate = null;
     state.scopeFilter = '';
+    state.zoomMode = 'auto';
     if ($('execCodeInput')) $('execCodeInput').value = ex.code;
     renderChromeText();
     runAnalysisJob();
@@ -1725,6 +1813,8 @@
     state.selectedNodeId = null;
     state.outOfScopeCandidate = null;
     state.scopeCardOpen = false;
+    state.zoomMode = 'auto';
+    renderScopeCard();
     runAnalysisJob();
     if (scopeObj && scopeObj.startLine) {
       requestAnimationFrame(() => scrollToSourceLine(scopeObj.startLine, scopeObj.startLine, { syncEditor: true }));
@@ -1811,6 +1901,7 @@
         next = (idx + dir + pills.length) % pills.length;
       }
       pills[next].focus();
+      centerPillInRail($('execStarterPills'), pills[next]);
     });
 
     $('execResetBtn').addEventListener('click', () => {
@@ -1825,6 +1916,10 @@
       state.selectedNodeId = null;
       state.outOfScopeCandidate = null;
       $('execCodeInput').value = '';
+      if (isNarrowCodeMobile()) {
+        setMobileTab('code');
+        setMobileCodeMode('edit');
+      }
       renderChromeText();
       runAnalysisJob();
       $('execCodeInput').focus();
@@ -1866,9 +1961,17 @@
     });
 
     $('execEditorCollapseBtn').addEventListener('click', () => {
+      if (isNarrowCodeMobile()) {
+        const nextMode = state.mobileCodeMode === 'edit' ? 'inspect' : 'edit';
+        setMobileCodeMode(nextMode);
+        if (nextMode === 'edit') {
+          requestAnimationFrame(() => $('execCodeInput').focus());
+        }
+        return;
+      }
       state.editorCompact = !state.editorCompact;
       $('execEditorWrap').classList.toggle('is-compact', state.editorCompact);
-      renderChromeText();
+      renderEditorToggleText();
     });
 
     /* إلغاء التحليل الجاري (زر الإلغاء + مفتاح Escape) */
@@ -1885,7 +1988,7 @@
         if (state.isAnalyzing || state.inFlightJobId !== null) {
           e.preventDefault();
           cancelCurrentJob(true);
-        } else if (state.scopeCardOpen && (!state.needsScopeReason || state.graph)) {
+        } else if (state.scopeCardOpen && typeof $('execScopeCard').showModal !== 'function') {
           e.preventDefault();
           state.scopeCardOpen = false;
           renderScopeCard();
@@ -1894,7 +1997,7 @@
       }
     });
 
-    /* محدّد النطاق الصريح (Scope Picker) وشريط التغطية */
+    /* محدّد النطاق الصريح (Scope Picker Modal) وشريط التغطية */
     $('execScopeToggleBtn').addEventListener('click', () => {
       if (!state.outline && state.bytes <= BUDGETS.MAX_INPUT_BYTES) {
         state.outline = scanOutline(state.sourceText);
@@ -1924,6 +2027,21 @@
       state.scopeCardOpen = false;
       renderScopeCard();
       $('execScopeToggleBtn').focus();
+    });
+
+    $('execScopeCard').addEventListener('click', e => {
+      if (e.target === $('execScopeCard')) {
+        state.scopeCardOpen = false;
+        renderScopeCard();
+        $('execScopeToggleBtn').focus();
+      }
+    });
+
+    $('execScopeCard').addEventListener('close', () => {
+      if (state.scopeCardOpen) {
+        state.scopeCardOpen = false;
+      }
+      renderScopeToggleButton();
     });
 
     $('execScopeSearch').addEventListener('input', e => {
@@ -1985,6 +2103,7 @@
     /* بطاقة التشخيص */
     $('execDiagJumpBtn').addEventListener('click', () => {
       if (!state.diagnostic) return;
+      setMobileCodeMode('inspect');
       setMobileTab('code');
       scrollToSourceLine(state.diagnostic.line, state.diagnostic.line, { syncEditor: true });
       $('execInspector').focus();
@@ -2101,14 +2220,23 @@
     });
 
     $('execZoomOutBtn').addEventListener('click', () => {
-      state.zoom = Math.max(0.6, Math.round((state.zoom - 0.15) * 100) / 100);
+      state.zoomMode = 'manual';
+      state.zoom = Math.max(0.55, Math.round((state.zoom - 0.15) * 100) / 100);
       applyZoomTransform();
     });
     $('execZoomResetBtn').addEventListener('click', () => {
-      state.zoom = 1;
+      const fitZ = state.lastLayout ? computeFitZoom(state.lastLayout.width) : 1;
+      if (fitZ < 0.99 && Math.abs(state.zoom - fitZ) < 0.02) {
+        state.zoomMode = 'manual';
+        state.zoom = 1;
+      } else {
+        state.zoomMode = 'auto';
+        state.zoom = fitZ;
+      }
       applyZoomTransform();
     });
     $('execZoomInBtn').addEventListener('click', () => {
+      state.zoomMode = 'manual';
       state.zoom = Math.min(1.6, Math.round((state.zoom + 0.15) * 100) / 100);
       applyZoomTransform();
     });
@@ -2117,6 +2245,7 @@
     $('execMobCodeTab').addEventListener('click', () => setMobileTab('code'));
     $('execMobChartTab').addEventListener('click', () => setMobileTab('chart'));
     $('execStickyShowCodeBtn').addEventListener('click', () => {
+      setMobileCodeMode('inspect');
       setMobileTab('code');
       if (state.highlightStart) {
         scrollToSourceLine(state.highlightStart, state.highlightEnd, { syncEditor: true });
@@ -2130,6 +2259,13 @@
 
     document.addEventListener('khatwa:exec-open', () => {
       requestAnimationFrame(() => {
+        const bar = $('execStarterPills');
+        if (bar) centerPillInRail(bar, bar.querySelector('.exec-starter-pill.is-active'));
+        if (state.zoomMode === 'auto' && state.lastLayout) {
+          state.zoom = computeFitZoom(state.lastLayout.width);
+          applyZoomTransform();
+        }
+        renderEditorToggleText();
         if (state.highlightStart) {
           scrollToSourceLine(state.highlightStart, state.highlightEnd, { syncEditor: false });
         } else {
@@ -2140,6 +2276,11 @@
 
     window.addEventListener('resize', () => {
       if (!$('executionView').hidden) {
+        renderEditorToggleText();
+        if (state.zoomMode === 'auto' && state.lastLayout) {
+          state.zoom = computeFitZoom(state.lastLayout.width);
+          applyZoomTransform();
+        }
         renderInspectorWindow();
       }
     });

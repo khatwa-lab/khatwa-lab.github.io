@@ -158,6 +158,54 @@
   /* ---------- حالة العرض والتنقل ---------- */
   let activeView = 'path'; // 'path' | 'lesson' | 'flow' | 'skill' | 'exec'
   let skillReturnView = 'path';
+  let wsPickerOpen = false;
+
+  function centerPillInRail(rail, pill) {
+    if (!rail || !pill || rail.scrollWidth <= rail.clientWidth + 2) return;
+    const rRect = rail.getBoundingClientRect();
+    const pRect = pill.getBoundingClientRect();
+    if (!rRect.width || !pRect.width) return;
+    const delta = (pRect.left + pRect.width / 2) - (rRect.left + rRect.width / 2);
+    if (Math.abs(delta) > 4) {
+      rail.scrollBy({ left: delta, behavior: 'auto' });
+    }
+  }
+
+  function closeWsPicker(restoreFocus) {
+    wsPickerOpen = false;
+    if ($('wsPickerMenu')) $('wsPickerMenu').hidden = true;
+    if ($('wsPickerBtn')) {
+      $('wsPickerBtn').setAttribute('aria-expanded', 'false');
+      if (restoreFocus) $('wsPickerBtn').focus();
+    }
+  }
+
+  function syncMobilePlayDock(activeOverride) {
+    const dock = $('mobilePlayDock');
+    if (!dock) return;
+    const active = activeOverride || getActiveWorkspaceItem();
+    const isCodeLesson = activeView === 'lesson' && active && active.kind === 'code';
+    dock.hidden = !isCodeLesson;
+    if (!isCodeLesson) return;
+
+    dock.setAttribute('aria-label', tr('تحكم سريع بالحركة', 'Quick animation controls'));
+    const playing = document.body.classList.contains('is-playing');
+    if ($('mobPlayBtn')) {
+      const lbl = playing ? tr('إيقاف', 'Pause') : tr('شغّل', 'Play');
+      $('mobPlayBtn').innerHTML = `${playing ? 'Ⅱ' : '▶'} <span id="mobPlayLabel">${esc(lbl)}</span>`;
+    }
+    if ($('mobStepLabel')) $('mobStepLabel').textContent = tr('خطوة', 'Step');
+    if ($('mobResetBtn')) {
+      const rstLbl = tr('إعادة الدرس', 'Restart lesson');
+      $('mobResetBtn').title = rstLbl;
+      $('mobResetBtn').setAttribute('aria-label', rstLbl);
+    }
+    if ($('mobStepBadge') && typeof getSteps === 'function') {
+      const totalSteps = Math.max(1, getSteps().length);
+      const curStep = typeof stepIndex === 'number' ? Math.min(totalSteps, Math.max(1, stepIndex + 1)) : 1;
+      $('mobStepBadge').textContent = `${curStep} / ${totalSteps}`;
+    }
+  }
 
   function buildHash(view) {
     if (view === 'path') return '#path';
@@ -201,6 +249,7 @@
   function activateLesson(item, opts) {
     if (!item) return;
     const options = opts || {};
+    closeWsPicker(false);
     if (options.persist !== false) {
       LS.set(LAST_KEY, item.key);
     }
@@ -219,6 +268,8 @@
   function setView(nextView, opts) {
     const options = opts || {};
     if (!['path', 'lesson', 'flow', 'skill', 'exec'].includes(nextView)) nextView = 'path';
+    closeWsPicker(false);
+    document.body.classList.remove('is-stage-input-focused');
     if (nextView !== 'lesson' && typeof stopPlayback === 'function') {
       stopPlayback();
     }
@@ -304,6 +355,10 @@
     $('navFlowLabel').textContent = tr('مشاهد Flow', 'Flow prompts');
     $('navSkillLabel').textContent = tr('اصنع مهارة', 'Skill Builder');
     if ($('navExecLabel')) $('navExecLabel').textContent = tr('مسار التنفيذ', 'Execution view');
+    requestAnimationFrame(() => {
+      const bar = $('modeBar');
+      if (bar) centerPillInRail(bar, bar.querySelector('.mode-tab.is-active'));
+    });
   }
 
   function renderPathHero(stats) {
@@ -345,6 +400,23 @@
   function renderPathUnits(stats) {
     const container = $('pathUnits');
     if (!container) return;
+
+    const jumpNav = $('pathUnitJump');
+    if (jumpNav) {
+      jumpNav.setAttribute('aria-label', tr('الانتقال السريع بين الوحدات', 'Quick jump to units'));
+      jumpNav.innerHTML = `<span class="unit-jump-label">${esc(tr('انتقل إلى:', 'Jump to:'))}</span>` + UNITS.map(unit => {
+        const uDone = unit.lessons.filter(isLessonCompleted).length;
+        const uTotal = unit.lessons.length;
+        const doneCls = uDone === uTotal ? ' is-done' : '';
+        const shortTag = unit.id === 'ai'
+          ? tr(`الوحدة ${unit.num} · AI`, `Unit ${unit.num} · AI`)
+          : tr(`الوحدة ${unit.num}`, `Unit ${unit.num}`);
+        return `<button type="button" class="unit-jump-pill${doneCls}" data-jump-unit="${unit.num}">
+          <span>${esc(shortTag)}</span>
+          <span class="unit-jump-count" dir="ltr">${uDone === uTotal ? '✓ ' : ''}${uDone}/${uTotal}</span>
+        </button>`;
+      }).join('');
+    }
 
     const currentKey = stats.currentItem ? stats.currentItem.key : '';
 
@@ -460,6 +532,7 @@
   /* ---------- شريط مساحة الدرس والانتقال للتالي ---------- */
   function renderWorkspaceChrome(stats) {
     const active = getActiveWorkspaceItem();
+    const activeMeta = getLessonMeta(active);
     const done = isLessonCompleted(active);
     const isCurrent = !done && stats.currentItem && stats.currentItem.key === active.key;
     const prev = active.globalIndex > 0 ? ALL_LESSONS[active.globalIndex - 1] : null;
@@ -468,20 +541,72 @@
     const backArrow = document.querySelector('#backToPathBtn .ws-back-arrow');
     if (backArrow) backArrow.textContent = isEn() ? '←' : '→';
     $('backToPathLabel').textContent = tr('المسار التعليمي', 'Learning path');
+    if ($('backToPathShortLabel')) $('backToPathShortLabel').textContent = tr('المسار', 'Path');
 
     $('wsUnitTag').textContent = tr(`الوحدة ${active.unitNum}`, `Unit ${active.unitNum}`);
     $('wsLessonPos').textContent = `${pad2(active.num)} / ${pad2(ALL_LESSONS.length)}`;
+    if ($('wsPickerTitle')) $('wsPickerTitle').textContent = activeMeta.title;
 
     const pill = $('wsStatusPill');
     pill.className = 'ws-status-pill ' + (done ? 'is-completed' : isCurrent ? 'is-current' : 'is-upcoming');
     pill.textContent = done ? tr('مكتمل ✓', 'Completed ✓') : isCurrent ? tr('الحالي', 'Current') : tr('مفتوح', 'Unlocked');
 
+    if ($('wsPickerBtn')) {
+      $('wsPickerBtn').setAttribute('aria-expanded', String(wsPickerOpen));
+      $('wsPickerBtn').setAttribute(
+        'aria-label',
+        tr(
+          `تغيير الدرس الحالي (${pad2(active.num)} من ${pad2(ALL_LESSONS.length)}: ${activeMeta.title})`,
+          `Switch lesson (${pad2(active.num)} of ${pad2(ALL_LESSONS.length)}: ${activeMeta.title})`
+        )
+      );
+    }
+
+    if ($('wsPickerMenu')) {
+      $('wsPickerMenu').setAttribute('aria-label', tr('قائمة الدروس (13)', 'All 13 lessons'));
+      $('wsPickerMenu').hidden = !wsPickerOpen;
+      $('wsPickerMenu').innerHTML = UNITS.map(unit => {
+        const uBadge = tr(`الوحدة ${unit.num}`, `Unit ${unit.num}`);
+        const uTitle = unit.title[isEn() ? 1 : 0];
+        const itemsHtml = unit.lessons.map(item => {
+          const m = getLessonMeta(item);
+          const itemDone = isLessonCompleted(item);
+          const isAct = item.key === active.key;
+          return `<button type="button" class="ws-picker-opt${isAct ? ' is-active' : ''}${itemDone ? ' is-done' : ''}" data-pick-lesson="${item.key}"${isAct ? ' aria-current="page"' : ''}>
+            <span class="ws-opt-num" dir="ltr">${pad2(item.num)}</span>
+            <span class="ws-opt-title">${esc(m.title)}</span>
+            <span class="ws-opt-end">${itemDone ? '<span class="ws-opt-check" aria-hidden="true">✓</span>' : ''}${item.kind === 'ai' ? '<span class="ws-opt-tag">AI</span>' : ''}</span>
+          </button>`;
+        }).join('');
+        return `<div class="ws-picker-group">
+          <div class="ws-picker-group-head">${esc(uBadge)} · ${esc(uTitle)}</div>
+          <div class="ws-picker-group-list">${itemsHtml}</div>
+        </div>`;
+      }).join('');
+    }
+
     $('prevLessonLabel').textContent = tr('السابق', 'Prev');
     $('nextLessonLabel').textContent = tr('التالي', 'Next');
+    if ($('prevLessonArrow')) $('prevLessonArrow').textContent = isEn() ? '←' : '→';
+    if ($('nextLessonArrow')) $('nextLessonArrow').textContent = isEn() ? '→' : '←';
     $('prevLessonBtn').disabled = !prev;
     $('nextLessonBtn').disabled = !next;
-    if (prev) $('prevLessonBtn').title = `${pad2(prev.num)}: ${getLessonMeta(prev).title}`;
-    if (next) $('nextLessonBtn').title = `${pad2(next.num)}: ${getLessonMeta(next).title}`;
+    if (prev) {
+      const prevTitle = `${pad2(prev.num)}: ${getLessonMeta(prev).title}`;
+      $('prevLessonBtn').title = prevTitle;
+      $('prevLessonBtn').setAttribute('aria-label', tr(`الدرس السابق (${prevTitle})`, `Previous lesson (${prevTitle})`));
+    } else {
+      $('prevLessonBtn').removeAttribute('title');
+      $('prevLessonBtn').setAttribute('aria-label', tr('الدرس السابق', 'Previous lesson'));
+    }
+    if (next) {
+      const nextTitle = `${pad2(next.num)}: ${getLessonMeta(next).title}`;
+      $('nextLessonBtn').title = nextTitle;
+      $('nextLessonBtn').setAttribute('aria-label', tr(`الدرس التالي (${nextTitle})`, `Next lesson (${nextTitle})`));
+    } else {
+      $('nextLessonBtn').removeAttribute('title');
+      $('nextLessonBtn').setAttribute('aria-label', tr('الدرس التالي', 'Next lesson'));
+    }
 
     /* رابط مساحة Google Flow داخل دروس البرمجة التسعة فقط */
     $('lessonFlowTitle').textContent = tr('حوّل هذا الدرس إلى فكرة مشهد في Google Flow', 'Turn this lesson into a Google Flow scene prompt');
@@ -502,6 +627,8 @@
       $('lessonContinueNextLabel').textContent = tr('العودة إلى المسار', 'Back to learning path');
       $('lessonContinueNextBtn').dataset.targetKey = '';
     }
+
+    syncMobilePlayDock(active);
   }
 
   /* ---------- المساحة المخصّصة لأوصاف مشاهد Google Flow ---------- */
@@ -554,6 +681,7 @@
         <span>${esc(m.title)}</span>
       </button>`;
     }).join('');
+    requestAnimationFrame(() => centerPillInRail(pillsWrap, pillsWrap.querySelector('.flow-pill.is-active')));
 
     $('flowLiveTag').textContent = tr('القيم الحالية في المشهد:', 'Current lesson inputs:');
     $('flowLiveValues').textContent = formatLiveValuesSummary();
@@ -628,7 +756,27 @@
       nextIdx = (idx + dir + tabs.length) % tabs.length;
     }
     tabs[nextIdx].focus();
+    centerPillInRail($('modeBar'), tabs[nextIdx]);
   });
+
+  /* شريط القفز السريع للوحدات الأربع في المسار */
+  if ($('pathUnitJump')) {
+    $('pathUnitJump').addEventListener('click', e => {
+      const btn = e.target.closest('[data-jump-unit]');
+      if (!btn) return;
+      const num = btn.dataset.jumpUnit;
+      const sec = document.querySelector(`#pathUnits [data-unit="${num}"]`);
+      const head = $(`unitHead${num}`);
+      if (sec) {
+        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        sec.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+      }
+      if (head) {
+        head.setAttribute('tabindex', '-1');
+        head.focus({ preventScroll: true });
+      }
+    });
+  }
 
   /* زر الإجراء الرئيسي الواضح (ابدأ / متابعة) */
   $('pathContinueBtn').addEventListener('click', () => {
@@ -661,6 +809,86 @@
 
   $('backToPathBtn').addEventListener('click', () => setView('path', { focusTarget: true }));
   $('lessonBottomPathBtn').addEventListener('click', () => setView('path', { focusTarget: true }));
+
+  /* مبدّل الدروس السريع المدمج في شريط الدرس (01 — 13) */
+  if ($('wsPickerBtn') && $('wsPickerMenu')) {
+    $('wsPickerBtn').addEventListener('click', () => {
+      wsPickerOpen = !wsPickerOpen;
+      $('wsPickerMenu').hidden = !wsPickerOpen;
+      $('wsPickerBtn').setAttribute('aria-expanded', String(wsPickerOpen));
+      if (wsPickerOpen) {
+        requestAnimationFrame(() => {
+          const activeOpt = $('wsPickerMenu').querySelector('.ws-picker-opt.is-active') || $('wsPickerMenu').querySelector('.ws-picker-opt');
+          if (activeOpt) {
+            activeOpt.focus();
+            activeOpt.scrollIntoView({ block: 'nearest' });
+          }
+        });
+      }
+    });
+
+    $('wsPickerMenu').addEventListener('click', e => {
+      const opt = e.target.closest('[data-pick-lesson]');
+      if (!opt) return;
+      const item = findByKey(opt.dataset.pickLesson);
+      closeWsPicker(false);
+      if (item) activateLesson(item, { focusHeading: true });
+    });
+
+    $('wsPickerMenu').addEventListener('keydown', e => {
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+      const opts = Array.from($('wsPickerMenu').querySelectorAll('.ws-picker-opt'));
+      const idx = opts.indexOf(document.activeElement);
+      if (idx < 0) return;
+      e.preventDefault();
+      let nextIdx = idx;
+      if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = opts.length - 1;
+      else if (e.key === 'ArrowDown') nextIdx = Math.min(opts.length - 1, idx + 1);
+      else if (e.key === 'ArrowUp') nextIdx = Math.max(0, idx - 1);
+      opts[nextIdx].focus();
+      opts[nextIdx].scrollIntoView({ block: 'nearest' });
+    });
+
+    document.addEventListener('click', e => {
+      if (!wsPickerOpen) return;
+      if (!$('workspaceBar').contains(e.target)) closeWsPicker(false);
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && wsPickerOpen) {
+        e.preventDefault();
+        closeWsPicker(true);
+      }
+    });
+  }
+
+  /* شريط التحكم السفلي المدمج بالحركة على الجوال */
+  if ($('mobilePlayDock')) {
+    $('mobPlayBtn').addEventListener('click', () => { if ($('playBtn')) $('playBtn').click(); syncMobilePlayDock(); });
+    $('mobStepBtn').addEventListener('click', () => { if ($('stepBtn')) $('stepBtn').click(); syncMobilePlayDock(); });
+    $('mobResetBtn').addEventListener('click', () => { if ($('resetBtn')) $('resetBtn').click(); syncMobilePlayDock(); });
+    ['playBtn', 'stepCounter'].forEach(id => {
+      const el = $(id);
+      if (el && typeof MutationObserver === 'function') {
+        new MutationObserver(() => syncMobilePlayDock()).observe(el, { childList: true, characterData: true, subtree: true });
+      }
+    });
+    if ($('stage')) {
+      $('stage').addEventListener('focusin', e => {
+        if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) {
+          document.body.classList.add('is-stage-input-focused');
+        }
+      });
+      $('stage').addEventListener('focusout', () => {
+        requestAnimationFrame(() => {
+          const ae = document.activeElement;
+          const insideStageInput = ae && $('stage') && $('stage').contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName);
+          document.body.classList.toggle('is-stage-input-focused', !!insideStageInput);
+        });
+      });
+    }
+  }
 
   $('prevLessonBtn').addEventListener('click', () => {
     const active = getActiveWorkspaceItem();
@@ -714,7 +942,10 @@
     if (typeof selectLesson === 'function') selectLesson(pill.dataset.flowLesson);
     setView('flow', { focusTarget: false, scroll: false, replaceHash: true });
     const activeBtn = $('flowLessonPills').querySelector(`[data-flow-lesson="${pill.dataset.flowLesson}"]`);
-    if (activeBtn) activeBtn.focus();
+    if (activeBtn) {
+      activeBtn.focus();
+      centerPillInRail($('flowLessonPills'), activeBtn);
+    }
   });
 
   /* ربط زر درس Skill (الدرس 11) بفتح عرض أداة المهارة */
@@ -745,6 +976,7 @@
     if ($('promptText') && typeof flowDescription === 'function') {
       $('promptText').textContent = flowDescription();
     }
+    syncMobilePlayDock();
   });
 
   document.addEventListener('khatwa:flow-copied', () => {
