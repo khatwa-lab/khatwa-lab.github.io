@@ -2475,3 +2475,5 @@ dialog.modal-sheet::backdrop{
 html{scrollbar-gutter:stable}
 #pathUnits:empty{min-height:100vh}
 .path-unit-jump:empty{min-height:58px}
+html.i18n-pending body{visibility:hidden;animation:i18n-reveal 0s 2.5s forwards}
+@keyframes i18n-reveal{to{visibility:visible}}

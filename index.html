@@ -10,6 +10,12 @@
       if (['ocean', 'forest', 'plum', 'night'].includes(savedTheme)) {
         document.documentElement.dataset.theme = savedTheme;
       }
+      // English visitors: hide the Arabic first paint until scripts translate it (CSS reveals after 2.5s as a failsafe).
+      if (localStorage.getItem('khatwa-ui') === 'en') {
+        const root = document.documentElement;
+        root.lang = 'en'; root.dir = 'ltr'; root.classList.add('i18n-pending');
+        document.addEventListener('DOMContentLoaded', () => root.classList.remove('i18n-pending'));
+      }
     } catch {}
   </script>
   <meta name="description" content="خُطوة: مختبر تفاعلي يشرح أساسيات البرمجة (المتغيرات، الشروط، الحلقات، الدوال، القوائم) بأمثلة Python وJavaScript ومشاهد متحركة.">
