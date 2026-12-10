@@ -397,23 +397,26 @@
     $('legendUpcoming').textContent = tr('قادم (مفتوح)', 'Upcoming (unlocked)');
   }
 
+  let selectedPathUnit = null;
+
   function renderPathUnits(stats) {
     const container = $('pathUnits');
     if (!container) return;
 
+    const currentUnit = UNITS.find(unit => unit.lessons.some(item => item.key === stats.currentItem?.key)) || UNITS[0];
+    const openUnit = selectedPathUnit ?? currentUnit.num;
     const jumpNav = $('pathUnitJump');
     if (jumpNav) {
       jumpNav.setAttribute('aria-label', tr('الانتقال السريع بين الوحدات', 'Quick jump to units'));
-      jumpNav.innerHTML = `<span class="unit-jump-label">${esc(tr('انتقل إلى:', 'Jump to:'))}</span>` + UNITS.map(unit => {
+      jumpNav.innerHTML = UNITS.map(unit => {
         const uDone = unit.lessons.filter(isLessonCompleted).length;
         const uTotal = unit.lessons.length;
         const doneCls = uDone === uTotal ? ' is-done' : '';
-        const shortTag = unit.id === 'ai'
-          ? tr(`الوحدة ${unit.num} · AI`, `Unit ${unit.num} · AI`)
-          : tr(`الوحدة ${unit.num}`, `Unit ${unit.num}`);
-        return `<button type="button" class="unit-jump-pill${doneCls}" data-jump-unit="${unit.num}">
+        const shortTag = tr(`الوحدة ${unit.num}`, `Unit ${unit.num}`);
+        const label = `${shortTag}: ${unit.title[isEn() ? 1 : 0]}`;
+        return `<button type="button" class="unit-jump-pill${doneCls}" data-jump-unit="${unit.num}" aria-label="${esc(label)}" aria-expanded="${unit.num === openUnit}" aria-controls="pathUnit${unit.num}">
+          <span class="unit-jump-orb" dir="ltr" aria-hidden="true">${uDone === uTotal ? '✓' : unit.num}</span>
           <span>${esc(shortTag)}</span>
-          <span class="unit-jump-count" dir="ltr">${uDone === uTotal ? '✓ ' : ''}${uDone}/${uTotal}</span>
         </button>`;
       }).join('');
     }
@@ -425,7 +428,7 @@
       const unitTotal = unit.lessons.length;
       const unitComplete = unitDone === unitTotal;
       const unitTitle = unit.title[isEn() ? 1 : 0];
-      const unitSub = unit.sub[isEn() ? 1 : 0];
+
       const unitBadge = tr(`الوحدة ${unit.num}`, `Unit ${unit.num}`);
 
       const nodesHtml = unit.lessons.map(item => {
@@ -466,7 +469,7 @@
         </li>`;
       }).join('');
 
-      return `<section class="path-unit panel${unitComplete ? ' is-unit-done' : ''}" data-unit="${unit.num}" aria-labelledby="unitHead${unit.num}">
+      return `<section class="path-unit panel${unitComplete ? ' is-unit-done' : ''}" id="pathUnit${unit.num}" data-unit="${unit.num}" aria-labelledby="unitHead${unit.num}"${unit.num !== openUnit ? ' hidden' : ''}>
         <header class="path-unit-head">
           <div class="path-unit-copy">
             <div class="path-unit-top">
@@ -474,7 +477,7 @@
               <span class="path-unit-range" dir="ltr">${pad2(unit.lessons[0].num)} — ${pad2(unit.lessons[unit.lessons.length - 1].num)}</span>
             </div>
             <h2 id="unitHead${unit.num}">${esc(unitTitle)}</h2>
-            <p>${esc(unitSub)}</p>
+
           </div>
           <div class="path-unit-progress${unitComplete ? ' is-done' : ''}" dir="ltr" aria-label="${esc(tr(`المكتمل في ${unitBadge}: ${unitDone} من ${unitTotal}`, `${unitBadge} completed: ${unitDone} of ${unitTotal}`))}">
             ${unitComplete ? '✓ ' : ''}${unitDone} / ${unitTotal}
@@ -607,11 +610,6 @@
       $('nextLessonBtn').removeAttribute('title');
       $('nextLessonBtn').setAttribute('aria-label', tr('الدرس التالي', 'Next lesson'));
     }
-
-    /* رابط مساحة Google Flow داخل دروس البرمجة التسعة فقط */
-    $('lessonFlowTitle').textContent = tr('حوّل هذا الدرس إلى فكرة مشهد في Google Flow', 'Turn this lesson into a Google Flow scene prompt');
-    $('lessonFlowSub').textContent = tr('افتح المساحة المخصّصة لنصوص Google Flow لنسخ وصف مشهد مبني مباشرةً على قيمك الحالية في هذا الدرس.', 'Open the dedicated Google Flow prompts area to copy a scene prompt built directly from your live values in this lesson.');
-    $('openFlowAreaLabel').textContent = tr('افتح مساحة Google Flow', 'Open Google Flow Prompts');
 
     /* شريط الخطوة التالية أسفل الدرس */
     $('lessonBottomPathBtn').textContent = tr('عرض المسار (13)', 'View path (13)');
@@ -758,8 +756,17 @@
     $('pathUnitJump').addEventListener('click', e => {
       const btn = e.target.closest('[data-jump-unit]');
       if (!btn) return;
-      const num = btn.dataset.jumpUnit;
-      const sec = document.querySelector(`#pathUnits [data-unit="${num}"]`);
+      const num = Number(btn.dataset.jumpUnit);
+      if (!UNITS.some(unit => unit.num === num)) return;
+      selectedPathUnit = num;
+      $('pathUnitJump').querySelectorAll('[data-jump-unit]').forEach(button => {
+        button.setAttribute('aria-expanded', String(Number(button.dataset.jumpUnit) === num));
+      });
+      $('pathUnits').querySelectorAll('[data-unit]').forEach(section => {
+        section.hidden = Number(section.dataset.unit) !== num;
+      });
+      requestAnimationFrame(drawAllConnectors);
+      const sec = $(`pathUnit${num}`);
       const head = $(`unitHead${num}`);
       if (sec) {
         const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -788,7 +795,7 @@
 
   $('pathUnits').addEventListener('keydown', e => {
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
-    const nodes = Array.from(document.querySelectorAll('#pathUnits .path-node-btn'));
+    const nodes = Array.from(document.querySelectorAll('#pathUnits .path-unit:not([hidden]) .path-node-btn'));
     const idx = nodes.indexOf(document.activeElement);
     if (idx < 0) return;
     e.preventDefault();
@@ -904,12 +911,6 @@
   });
 
   /* فتح مساحة Google Flow من الدرس المرئي الحالي */
-  $('openFlowAreaBtn').addEventListener('click', () => {
-    if (typeof syncLiveLessonInputs === 'function') syncLiveLessonInputs();
-    $('flowCopyStatus').textContent = '';
-    setView('flow', { focusTarget: true });
-  });
-
   $('flowBackToLessonBtn').addEventListener('click', () => {
     const curId = (typeof current !== 'undefined' && current && current.id) ? current.id : 'io';
     const item = findLesson('code', curId) || ALL_LESSONS[0];

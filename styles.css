@@ -2583,3 +2583,43 @@ html.i18n-pending body{visibility:hidden;animation:i18n-reveal 0s 2.5s forwards}
     to{opacity:1}
   }
 }
+
+/* Unit circles stay visible while only the chosen unit lists lessons. */
+.path-unit[hidden]{display:none}
+.path-unit-jump{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:clamp(4px,2vw,16px);
+  align-items:start;
+  overflow:visible;
+  padding:12px 8px;
+}
+.path-unit-jump .unit-jump-pill{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  min-width:0;
+  padding:2px;
+  border-color:transparent;
+  background:transparent;
+  color:var(--ink);
+  white-space:normal;
+  text-align:center;
+  font-size:12px;
+}
+.path-unit-jump .unit-jump-pill:hover{background:transparent;border-color:transparent}
+.unit-jump-orb{
+  display:grid;
+  place-items:center;
+  inline-size:clamp(44px,13vw,64px);
+  aspect-ratio:1;
+  border:2px solid var(--line2);
+  border-radius:50%;
+  background:var(--card);
+  color:var(--ink);
+  font:700 20px var(--mono);
+}
+.unit-jump-pill.is-done .unit-jump-orb{background:var(--olive-soft);border-color:var(--olive)}
+.unit-jump-pill[aria-expanded="true"] .unit-jump-orb,
+.unit-jump-pill:hover .unit-jump-orb{border-color:var(--clay);box-shadow:0 0 0 2px var(--clay-soft)}
+.unit-jump-pill[aria-expanded="true"]{font-weight:800}
