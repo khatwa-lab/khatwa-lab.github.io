@@ -2470,3 +2470,8 @@ dialog.modal-sheet::backdrop{
   .ws-picker-btn{order:3;flex:1 1 100%}
   .ws-step-btns{margin-inline-start:auto}
 }
+
+/* ثبات التخطيط أثناء التحميل: حجز مكان شريط التمرير ومحتوى المسار قبل أن يرسمه JavaScript */
+html{scrollbar-gutter:stable}
+#pathUnits:empty{min-height:100vh}
+.path-unit-jump:empty{min-height:58px}
