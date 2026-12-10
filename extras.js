@@ -477,6 +477,34 @@
     }
   }
 
+  let bgSelection = 0;
+
+  async function prepareCustomBg(dataUrl) {
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = reject;
+      image.src = dataUrl;
+    });
+    if (dataUrl.length <= BG_PERSIST_MAX_CHARS) return dataUrl;
+
+    // Downsize large photos locally so they fit in browser storage.
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return dataUrl;
+    for (const edge of [1440, 1000, 720]) {
+      const scale = Math.min(1, edge / Math.max(image.naturalWidth, image.naturalHeight));
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      ctx.fillStyle = '#FAF9F6';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const smaller = canvas.toDataURL('image/jpeg', 0.85);
+      if (smaller.startsWith('data:image/jpeg;base64,') && smaller.length <= BG_PERSIST_MAX_CHARS) return smaller;
+    }
+    return dataUrl;
+  }
+
   function applyCustomBg(dataUrl, name, persist) {
     const layer = $('customBgLayer');
     if (!layer) return;
@@ -520,6 +548,7 @@
       const file = input.files && input.files[0];
       input.value = '';
       if (!file) return;
+      const selection = ++bgSelection;
       const mimeOk = file.type ? BG_ALLOWED_MIME.has(file.type.toLowerCase()) : BG_ALLOWED_EXT.test(file.name || '');
       if (!mimeOk) {
         bgState.errorKey = 'badType';
@@ -534,7 +563,8 @@
         return;
       }
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
+        if (selection !== bgSelection) return;
         const res = typeof reader.result === 'string' ? reader.result : '';
         if (!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(res)) {
           bgState.errorKey = 'badType';
@@ -542,10 +572,22 @@
           showBgToast(bgT('badType'));
           return;
         }
-        applyCustomBg(res, file.name || '', true);
-        showBgToast(bgT('applied'));
+        let prepared;
+        try {
+          prepared = await prepareCustomBg(res);
+        } catch {
+          if (selection !== bgSelection) return;
+          bgState.errorKey = 'readErr';
+          updateBgStatus();
+          showBgToast(bgT('readErr'));
+          return;
+        }
+        if (selection !== bgSelection) return;
+        applyCustomBg(prepared, file.name || '', true);
+        showBgToast(bgT('applied') + (bgState.sessionOnly ? ' ' + bgT('sessionNote') : ''));
       };
       reader.onerror = () => {
+        if (selection !== bgSelection) return;
         bgState.errorKey = 'readErr';
         updateBgStatus();
         showBgToast(bgT('readErr'));
@@ -553,6 +595,7 @@
       reader.readAsDataURL(file);
     });
     resetBtn.addEventListener('click', () => {
+      bgSelection++;
       applyCustomBg('', '', false);
       showBgToast(bgT('reset'));
     });
