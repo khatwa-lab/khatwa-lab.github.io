@@ -1315,9 +1315,10 @@
   function computeFitZoom(layoutWidth) {
     if (!isMobileChart() || !layoutWidth) return 1;
     const vp = $('execChartViewport');
-    const vpW = (vp && vp.clientWidth > 80) ? (vp.clientWidth - 12) : Math.max(250, window.innerWidth - 68);
+    // Fallback matches the measured mobile viewport (innerWidth - 86) minus the same 12px margin.
+    const vpW = (vp && vp.clientWidth > 80) ? (vp.clientWidth - 12) : Math.max(200, window.innerWidth - 98);
     if (layoutWidth <= vpW) return 1;
-    return Math.max(0.55, Math.min(1, Math.floor((vpW / layoutWidth) * 100) / 100));
+    return Math.max(0.5, Math.min(1, Math.floor((vpW / layoutWidth) * 100) / 100));
   }
 
   function syncZoomResetLabel() {
@@ -2221,7 +2222,7 @@
 
     $('execZoomOutBtn').addEventListener('click', () => {
       state.zoomMode = 'manual';
-      state.zoom = Math.max(0.55, Math.round((state.zoom - 0.15) * 100) / 100);
+      state.zoom = Math.max(0.5, Math.round((state.zoom - 0.15) * 100) / 100);
       applyZoomTransform();
     });
     $('execZoomResetBtn').addEventListener('click', () => {
