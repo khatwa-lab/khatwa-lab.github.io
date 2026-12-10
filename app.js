@@ -96,7 +96,7 @@ function getSteps(){
   }
   if(current.id==='while'){
     const steps=[{line:0,msg:'يبدأ العدّاد من 1.',scene:'set',n:1}];
-    for(let n=1;n<=labState.loopLimit;n++){steps.push({line:1,msg:`الشرط صحيح: ${n} أقل من أو يساوي ${labState.loopLimit}.`,scene:'test',n},{line:2,msg:`يطبع ${n}، ثم يزيد العدّاد.`,scene:'print',n});}
+    for(let n=1;n<=labState.loopLimit;n++){steps.push({line:1,msg:`الشرط صحيح: ${n} أقل من أو يساوي ${labState.loopLimit}.`,scene:'test',n},{line:2,msg:`يطبع ${n}.`,scene:'print',n},{line:3,msg:T2(`يزيد العدّاد إلى ${n+1}.`,`The counter increases to ${n+1}.`),scene:'increment',n:n+1});}
     steps.push({line:1,msg:`عند ${labState.loopLimit+1} يصبح الشرط خطأً؛ فتتوقف الحلقة.`,scene:'stop',n:labState.loopLimit+1});
     return steps;
   }
@@ -146,9 +146,9 @@ function syncLiveLessonInputs(){
     const ft=$('fixToggle');if(ft)labState.fixed=!!ft.checked;
   }
 }
-function notifyFlowSync(){
-  if($('promptText'))$('promptText').textContent=flowDescription();
-  document.dispatchEvent(new CustomEvent('khatwa:inputs-change',{detail:{lessonId:current.id}}));
+function refreshLessonInputs(){
+  syncLiveLessonInputs();
+  render();
 }
 function selectLesson(id){const found=lessons.find(item=>item.id===id);if(!found)return;stopPlayback();current=found;stepIndex=0;renderNav();render();document.dispatchEvent(new CustomEvent('khatwa:lesson-change',{detail:{kind:'code',id:current.id}}));}
 function setLanguage(next){language=next;document.querySelectorAll('.lang').forEach(button=>button.classList.toggle('active',button.dataset.lang===language));render()}
@@ -181,10 +181,10 @@ function renderScene(step){
   } else if(current.id==='operators'){
     inside=`<div class="scene-content"><div class="scene-caption">VALUES → OPERATION → RESULT</div><div class="operator-equation"><div class="operand ${i>=1?'moving':''}">${labState.operandA}</div><span class="operator">+</span><div class="operand ${i>=1?'moving':''}">${labState.operandB}</div>${arrow(i>=1)}${i>=1?`<div class="result-orb">${labState.operandA+labState.operandB}</div>`:''}</div>${i>=2?`<span class="compare-badge">${labState.operandA+labState.operandB} &gt; ${labState.threshold}&nbsp;&nbsp; → &nbsp;&nbsp; ${boolText(labState.operandA+labState.operandB>labState.threshold)}</span>`:''}<div class="decision-controls operator-controls"><label for="operandA">العدد الأول</label><input id="operandA" type="number" min="0" max="99" value="${labState.operandA}"><label for="operandB">الثاني</label><input id="operandB" type="number" min="0" max="99" value="${labState.operandB}"><label for="threshold">المقارنة</label><input id="threshold" type="number" min="0" max="99" value="${labState.threshold}"></div><div class="scene-note">التعبير يحوّل قيمتين إلى نتيجة جديدة</div></div>`;
   } else if(current.id==='if'){
-    const truth=grade>=50, chosen=i>=2;inside=`<div class="scene-content"><div class="scene-caption">ONE CONDITION · TWO POSSIBLE ROUTES</div><div class="decision-wrap"><div class="decision-gate">grade (${grade}) ≥ 50 ?</div><div class="decision-routes ${chosen?'animate':''}"><div class="route ${chosen&&truth?'active':''}"><span class="route-particle"></span><label>TRUE · IF</label>نجاح</div><div class="route ${chosen&&!truth?'active false-route':''}"><span class="route-particle"></span><label>FALSE · ELSE</label>محاولة أخرى</div></div><div class="decision-controls"><label for="gradeInput">غيّر الدرجة</label><input id="gradeInput" type="range" min="0" max="100" value="${grade}"><strong>${grade}</strong></div></div></div>`;
+    const truth=grade>=50, chosen=i>=2;inside=`<div class="scene-content"><div class="scene-caption">ONE CONDITION · TWO POSSIBLE ROUTES</div><div class="decision-wrap"><div class="decision-gate">grade (${grade}) ≥ 50 ?</div><div class="decision-routes ${chosen?'animate':''}"><div class="route ${chosen&&truth?'active':''}"><span class="route-particle"></span><label>TRUE · IF</label>نجاح</div><div class="route ${chosen&&!truth?'active false-route':''}"><span class="route-particle"></span><label>FALSE · ELSE</label>محاولة أخرى</div></div><div class="decision-controls"><label for="gradeInput">غيّر الدرجة</label><input id="gradeInput" type="range" min="0" max="100" value="${grade}"><strong>${grade}</strong></div></div>${chosen?terminal(truth?'> Pass':'> Try again'):''}</div>`;
   } else if(current.id==='for'){
     const val=step.i||0, complete=step.scene==='end';const left=val?7+((val-1)/Math.max(1,labState.loopLimit-1))*86:7;
-    inside=`<div class="scene-content"><div class="scene-caption">LOOP ITERATIONS · RANGE 1 TO ${labState.loopLimit}</div><div class="loop-visual"><div class="loop-label">FOR EACH VALUE OF i</div><div class="loop-track"><span class="loop-trail"></span><span class="loop-cursor" style="left:${complete?94:left}%"></span>${Array.from({length:labState.loopLimit},(_,idx)=>idx+1).map(n=>`<div class="loop-stop ${val===n?'current':''} ${val>n||complete?'visited':''}">${n}</div>`).join('')}</div><div class="loop-stats"><span class="stat-pill">current i <b>${val||'—'}</b></span><span class="stat-pill">repetitions <b>${val||0} / ${labState.loopLimit}</b></span></div>${terminal(val?Array.from({length:Math.min(val,labState.loopLimit)},(_,n)=>n+1).join('\n&gt; '):'&gt; waiting…')}<div class="decision-controls"><label for="loopLimit">عدد التكرارات (1–6)</label><input id="loopLimit" type="number" min="1" max="6" value="${labState.loopLimit}"></div></div></div>`;
+    inside=`<div class="scene-content"><div class="scene-caption">LOOP ITERATIONS · RANGE 1 TO ${labState.loopLimit}</div><div class="loop-visual"><div class="loop-label">FOR EACH VALUE OF i</div><div class="loop-track"><span class="loop-trail"></span><span class="loop-cursor" style="left:${complete?94:left}%"></span>${Array.from({length:labState.loopLimit},(_,idx)=>idx+1).map(n=>`<div class="loop-stop ${val===n?'current':''} ${val>n||complete?'visited':''}">${n}</div>`).join('')}</div><div class="loop-stats"><span class="stat-pill">current i <b>${val||'—'}</b></span><span class="stat-pill">repetitions <b>${val||0} / ${labState.loopLimit}</b></span></div>${terminal((val||complete)?Array.from({length:complete?labState.loopLimit:Math.min(val,labState.loopLimit)},(_,n)=>n+1).join('\n&gt; '):'&gt; waiting…')}<div class="decision-controls"><label for="loopLimit">عدد التكرارات (1–6)</label><input id="loopLimit" type="number" min="1" max="6" value="${labState.loopLimit}"></div></div></div>`;
   } else if(current.id==='while'){
     const n=step.n||1, stopped=step.scene==='stop', printed=getSteps().slice(0,i+1).filter(item=>item.scene==='print').map(item=>item.n);
     inside=`<div class="scene-content"><div class="scene-caption">WHILE THE CONDITION IS TRUE</div><div class="while-wheel"><div class="wheel-counter">${n}</div></div><div class="loop-stats"><span class="stat-pill">count <b>${n}</b></span><span class="stat-pill">count ≤ ${labState.loopLimit} <b style="color:${stopped?'var(--amber)':'var(--olive)'}">${boolText(!stopped)}</b></span></div>${terminal(printed.length?printed.join('\n&gt; '):'&gt; waiting…')}<div class="decision-controls"><label for="loopLimit">كرّر إلى العدد</label><input id="loopLimit" type="number" min="1" max="6" value="${labState.loopLimit}"></div></div>`;
@@ -198,24 +198,52 @@ function renderScene(step){
     const chosen=labState.listIndex, active=i>=1?chosen:-1;const values=labState.listValues;inside=`<div class="scene-content"><div class="scene-caption">COLLECTION · INDEX STARTS AT ZERO</div><div class="loop-label">scores[index]</div><div class="array-row">${values.map((n,index)=>`<div class="array-cell ${active===index?'selected':''}"><small>${index}</small><b>${n}</b></div>`).join('')}</div>${i>=1?`<div class="array-pointer">index ${chosen} ↓ selected value = ${values[chosen]}</div>`:'<div class="scene-note">غيّر القيم والفهرس وجرّب</div>'}${i>=2?terminal(`&gt; ${values[chosen]}`):''}<div class="decision-controls list-controls"><label for="listValuesInput">القيم (4 أعداد)</label><input id="listValuesInput" value="${values.join(', ')}" aria-label="أدخل أربعة أعداد مفصولة بفواصل"><label for="listIndexInput">الفهرس</label><input id="listIndexInput" type="number" min="0" max="3" value="${chosen}"><button class="mini-btn" id="listApply" type="button">تطبيق</button></div></div>`;
   }
   const stage=$('stage');
-  const targets='.node strong,.stat-pill b,.wheel-counter,.array-cell.selected b,.trace-table tbody tr,.terminal-output';
+  const targets='.node strong,.stat-pill b,.wheel-counter,.array-cell.selected b,.trace-table tbody tr,.terminal-output,.data-box.active,.operand,.result-orb,.compare-badge,.decision-gate,.route.active,.loop-stop.current,.arg-token,.return-token';
   const previous=stage.firstElementChild;
   const before=previous?.dataset.lesson===current.id
     ? Array.from(previous.querySelectorAll(targets),element=>element.textContent)
     : [];
-  stage.innerHTML=`<div class="scene" data-lesson="${current.id}" data-step="${stepIndex}">${inside}</div>`;
+  const cursorPosition=previous?.dataset.lesson===current.id
+    ? previous.querySelector('.loop-cursor')?.style.left : '';
+  const controls=document.activeElement?.closest('.decision-controls');
+  if(previous?.dataset.lesson===current.id&&controls&&stage.contains(controls)){
+    const template=document.createElement('template');
+    template.innerHTML=inside;
+    let replacement=template.content.querySelector('.decision-controls');
+    if(replacement){
+      const readout=controls.querySelector('strong');
+      if(readout)readout.textContent=replacement.querySelector('strong')?.textContent||'';
+      for(let retained=controls;retained!==previous;retained=retained.parentElement){
+        while(retained.previousSibling)retained.previousSibling.remove();
+        while(retained.nextSibling)retained.nextSibling.remove();
+        while(replacement.previousSibling)retained.before(replacement.parentNode.firstChild);
+        retained.after(...Array.from(replacement.parentNode.childNodes).slice(1));
+        replacement=replacement.parentNode;
+        if(replacement.nodeType===Node.DOCUMENT_FRAGMENT)break;
+      }
+      previous.dataset.step=stepIndex;
+    }
+  }else{
+    stage.innerHTML=`<div class="scene" data-lesson="${current.id}" data-step="${stepIndex}">${inside}</div>`;
+  }
+  const cursor=stage.querySelector('.loop-cursor');
+  if(cursor&&cursorPosition&&cursorPosition!==cursor.style.left){
+    cursor.style.setProperty('--previous-position',cursorPosition);
+    cursor.classList.add('loop-cursor-moved');
+  }
   stage.querySelectorAll(targets).forEach((element,index)=>{
     if(element.textContent!==before[index])element.classList.add('step-value-changed');
   });
   const fixToggle=$('fixToggle');if(fixToggle)fixToggle.onchange=()=>{labState.fixed=fixToggle.checked;render()};
-  const gradeInput=$('gradeInput');if(gradeInput)gradeInput.oninput=()=>{grade=Number(gradeInput.value);stepIndex=0;render()};
-  const bindNumber=(id,key,min=0,max=99)=>{const input=$(id);if(!input)return;input.oninput=()=>{if(input.value==='')return;const value=Number(input.value);if(Number.isFinite(value)){labState[key]=Math.min(max,Math.max(min,value));notifyFlowSync()}};input.onchange=()=>{const value=Number(input.value);if(Number.isFinite(value)){labState[key]=Math.min(max,Math.max(min,value));stepIndex=0;render()}}};
-  bindNumber('operandA','operandA',0,99);bindNumber('operandB','operandB',0,99);bindNumber('threshold','threshold',0,99);bindNumber('loopLimit','loopLimit',1,6);bindNumber('functionInput','functionInput',0,99);
+  for(const id of ['gradeInput','operandA','operandB','threshold','loopLimit','functionInput']){
+    const input=$(id);
+    if(input)input.oninput=refreshLessonInputs;
+  }
   const listValuesEl=$('listValuesInput'),listIndexEl=$('listIndexInput');
-  if(listValuesEl)listValuesEl.oninput=()=>{syncLiveLessonInputs();notifyFlowSync()};
-  if(listIndexEl)listIndexEl.oninput=()=>{syncLiveLessonInputs();notifyFlowSync()};
+  if(listValuesEl)listValuesEl.oninput=refreshLessonInputs;
+  if(listIndexEl)listIndexEl.oninput=refreshLessonInputs;
   const listApply=$('listApply');if(listApply)listApply.onclick=()=>{const parsed=$('listValuesInput').value.split(',').map(v=>Number(v.trim()));const nextIndex=Number($('listIndexInput').value);if(parsed.length===4&&parsed.every(v=>Number.isFinite(v))&&Number.isInteger(nextIndex)&&nextIndex>=0&&nextIndex<=3){labState.listValues=parsed.map(v=>Math.max(-99,Math.min(999,v)));labState.listIndex=nextIndex;stepIndex=0;render()}else{$('toast').textContent='أدخل أربعة أعداد وفهرسًا من 0 إلى 3';$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200)}};
-  const nameInputEl=$('nameInput');if(nameInputEl){nameInputEl.oninput=()=>{if(nameInputEl.value.trim()){userName=nameInputEl.value.trim();notifyFlowSync()}};nameInputEl.addEventListener('keydown',e=>{if(e.key==='Enter'){$('nameApply')?.click()}});}
+  const nameInputEl=$('nameInput');if(nameInputEl){nameInputEl.oninput=refreshLessonInputs;nameInputEl.onkeydown=e=>{if(e.key==='Enter')$('nameApply')?.click()};}
   const nameApply=$('nameApply');if(nameApply)nameApply.onclick=()=>{userName=$('nameInput').value.trim()||randomName();render()};
 }
 function stopPlayback(){if(timer){clearInterval(timer);timer=null}document.body.classList.remove('is-playing');$('playBtn').innerHTML='▶ <span>شغّل الحركة</span>';}

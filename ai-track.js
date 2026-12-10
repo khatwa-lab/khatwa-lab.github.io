@@ -16,8 +16,7 @@
     details: ['تفاصيل إضافية', 'More detail'],
     challenge: ['تحدٍّ قصير', 'Quick challenge'],
     right: ['صحيح! ', 'Correct! '], wrong: ['إجابة غير صحيحة، حاول مرة أخرى.', 'Not quite, try again.'],
-    copy: ['نسخ', 'Copy'], copied: ['تم النسخ.', 'Copied.'],
-    openSkill: ['افتح أداة «اصنع مهارة مع خُطوة»', 'Open the “Make a skill with Khatwa” tool']
+    copy: ['نسخ', 'Copy'], copied: ['تم النسخ.', 'Copied.']
   };
 
   /* ---------- الدروس ---------- */
@@ -154,16 +153,11 @@ description: Use when I ask for my weekly status report.
         <p class="ex-fb ${p ? (p === ans ? 'ok' : 'bad') : ''}" role="status">${p ? (p === ans ? '✓ ' + t(['صحيح.', 'Correct.']) : '✗ ' + t(['فكّر في التكرار: هل ستحتاجها مراراً بالصيغة نفسها؟', 'Think about repetition: will you need it again in the same format?'])) : ''}</p></div>`; }).join('')}
       <p class="ai-label">${t(['مثال صغير على ملف SKILL.md', 'A small SKILL.md example'])}</p>
       <pre class="ai-pre ai-code">${esc(SKILLMD)}</pre>
-      <div class="ai-actions"><button class="btn btn-soft" type="button" id="aiCopySkill">${t(TXT.copy)}</button><button class="btn btn-play" type="button" id="aiOpenSkill">${t(TXT.openSkill)}</button></div><p class="ex-fb ok" id="aiCopyFb" role="status"></p></div>`;
+      <div class="ai-actions"><button class="btn btn-soft" type="button" id="aiCopySkill">${t(TXT.copy)}</button></div><p class="ex-fb ok" id="aiCopyFb" role="status"></p></div>`;
   }
   function bindSkill(el) {
     el.querySelectorAll('.ai-scn .ex-opt').forEach(b => b.addEventListener('click', () => { S.skill.picks[b.dataset.i] = b.dataset.v; renderLesson(false); }));
     $('aiCopySkill').addEventListener('click', () => copyText(SKILLMD, 'aiCopyFb'));
-    $('aiOpenSkill').addEventListener('click', () => {
-      const body = $('skillBody'), tg = $('skillToggle');
-      if (body && body.hidden && tg) tg.click();
-      const sec = $('skillBuilder'); if (sec) { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); const h = $('skillSectionTitle'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
-    });
   }
 
   /* ---------- درس الحلقة ---------- */
@@ -256,7 +250,13 @@ description: Use when I ask for my weekly status report.
     const wasOpen = $('aiDetailBtn').getAttribute('aria-expanded') === 'true';
     $('aiDetailBtn').firstElementChild.textContent = t(TXT.details); $('aiDetail').innerHTML = l.detail.map(d => t(d)).join('');
     $('aiDetail').hidden = !wasOpen;
-    $('aiWidget').innerHTML = WIDGET[l.id][0](); WIDGET[l.id][1]($('aiWidget'));
+    const widget = $('aiWidget');
+    const controls = 'button, input, select, textarea';
+    const focusIndex = widget.dataset.lesson === l.id
+      ? Array.from(widget.querySelectorAll(controls)).indexOf(document.activeElement) : -1;
+    widget.dataset.lesson = l.id;
+    widget.innerHTML = WIDGET[l.id][0](); WIDGET[l.id][1](widget);
+    if (focusIndex >= 0) widget.querySelectorAll(controls)[focusIndex]?.focus({ preventScroll: true });
     $('aiQuizTitle').textContent = t(TXT.challenge); $('aiQuiz').innerHTML = quizHtml(l);
     root.classList.toggle('ai-skill-lesson', l.id === 'skill');
     $('lessonWorkspace').classList.toggle('ai-skill', l.id === 'skill');

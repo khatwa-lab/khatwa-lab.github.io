@@ -111,4 +111,16 @@ function findEdgeNodeCollisions(graph) {
   assert(res.diagnostic.messageEn.includes('line 2'));
 }
 
-console.log('✓ Focused QA regression suite passed (loop nested if break/continue, early return, malformed x =)');
+{
+  const selection = { startLine: 25001, totalLines: 80000 };
+  const result = Engine.analyzeJob({ source: 'value = 7\nprint(value)', selection });
+  assert.strictEqual(result.status, 'ok');
+  assert.deepStrictEqual(result.coverage.analyzedRanges, [{ startLine: 25001, endLine: 25002 }]);
+  assert.strictEqual(result.coverage.excludedLines, 79998);
+  assert(result.graph.nodes.some(node => node.loc.startLine === 25002));
+  const invalid = Engine.analyzeJob({ source: 'if value\n    print(value)', selection });
+  assert.strictEqual(invalid.diagnostic.code, 'MISSING_COLON_IF');
+  assert.strictEqual(invalid.diagnostic.line, 25001);
+}
+
+console.log('✓ Python diagram regressions and selected-source offsets passed');

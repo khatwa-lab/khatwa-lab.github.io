@@ -133,7 +133,8 @@
   function highlightPythonLine(rawLine) {
     if (!rawLine) return '';
     if (rawLine.length > 260) {
-      return esc(rawLine.slice(0, 260)) + `<span class="op">${esc(rawLine.slice(260))}</span>`;
+      return esc(rawLine.slice(0, 260)) +
+        `<span class="op" title="${esc(tr('السطر الكامل بالمحرّر', 'Full line in editor'))}">…</span>`;
     }
     let out = '';
     let i = 0;
@@ -378,13 +379,19 @@
     renderStatsBadge();
 
     /* فحص سقف الحجم بالبايت على الخيط الرئيسي قبل نسخ النص إلى العامل */
-    if (state.bytes > BUDGETS.MAX_INPUT_BYTES) {
+    const selected = options.selection;
+    const jobSource = selected ? selected.source : source;
+    const jobBytes = selected ? utf8ByteLength(jobSource) : state.bytes;
+    if (jobBytes > BUDGETS.MAX_INPUT_BYTES) {
       state.inFlightJobId = null;
       state.isAnalyzing = false;
       hideProgressUI();
-      const actualKb = (state.bytes / 1024).toFixed(1);
+      const actualKb = (jobBytes / 1024).toFixed(1);
       const maxKb = Math.round(BUDGETS.MAX_INPUT_BYTES / 1024);
       state.graph = null;
+      state.coverage = null;
+      state.outline = null;
+      lineToNodeMap.clear();
       state.needsScopeReason = null;
       state.scopeCardOpen = false;
       state.errorLine = 1;
@@ -393,12 +400,12 @@
         code: 'MAX_INPUT_BYTES',
         line: 1,
         col: 1,
-        measured: state.bytes,
+        measured: jobBytes,
         limit: BUDGETS.MAX_INPUT_BYTES,
         messageAr: `حجم الكود الملصق (${actualKb} KB) يتجاوز ميزانية الإدخال الآمنة (${maxKb} KB).`,
         messageEn: `Pasted input size (${actualKb} KB) exceeds the safe intake budget (${maxKb} KB).`,
-        hintAr: 'الصق ملف Python واحداً أو دالة محددة للتحليل المحلي السريع بدون تجميد المتصفح.',
-        hintEn: 'Paste a single Python file or module within 512 KB for responsive local analysis.'
+        hintAr: 'النص الكامل باقٍ بالمحرّر. ظلّل دالة كاملة أو أسطرًا أصغر واضغط «حلّل التحديد».',
+        hintEn: 'The editor keeps all your text. Select a complete function or a smaller group of lines and choose “Analyze selection”.'
       };
       renderAllStatusAndViews();
       return;
@@ -460,8 +467,9 @@
       jobId,
       language: 'python',
       mode: 'analyze',
-      source,
-      scope: state.activeScope,
+      source: jobSource,
+      scope: selected ? null : state.activeScope,
+      selection: selected ? { startLine: selected.startLine, totalLines: state.lines.length } : null,
       simulateDelayMs: options.simulateDelayMs || 0
     };
     state.pendingPayload = payload;
@@ -666,11 +674,30 @@
     renderCoverageBanner();
     renderScopeCard();
     renderDiagnosticCard();
+    renderWritingHint();
     renderActiveLineBadges();
     renderOutOfScopePrompt();
     renderInspectorWindow();
     updateSvgTranslationsInPlace();
     renderGraphMeta();
+  }
+
+  function renderWritingHint() {
+    $('execWritingLabel').textContent = tr('ساعدني أكتب', 'Help me write');
+    $('execAnalyzeSelection').textContent = tr('حلّل التحديد', 'Analyze selection');
+    if (!$('execWritingGuide').open) return;
+    const diagnostic = state.diagnostic;
+    let hint = tr('اكتب أمر واحد بكل سطر، وبعدين شوف خطوته بالمخطط.', 'Write one instruction per line, then find its step in the diagram.');
+    if (state.sourceText.length < 128 && !state.sourceText.trim()) {
+      hint = tr('جرّب تكتب print("مرحبا")', 'Try typing print("Hello")');
+    } else if (diagnostic?.code.startsWith('MISSING_COLON')) {
+      hint = tr(`راجع السطر ${diagnostic.line}: شوف إذا يحتاج نقطتين : بالنهاية.`, `Check line ${diagnostic.line}: does it end with a colon :?`);
+    } else if (diagnostic?.code.includes('INDENT')) {
+      hint = tr(`راجع المسافة ببداية السطر ${diagnostic.line} وقارنها بالسطر اللي قبله.`, `Check the spaces at the start of line ${diagnostic.line} against the line above.`);
+    } else if (diagnostic?.category === 'budget') {
+      hint = tr('ظلّل دالة كاملة واضغط «حلّل التحديد».', 'Select one complete function, then choose “Analyze selection”.');
+    }
+    $('execWritingHint').textContent = hint;
   }
 
   function renderStatsBadge() {
@@ -686,6 +713,12 @@
   function renderScopeToggleButton() {
     const btn = $('execScopeToggleBtn');
     if (!btn) return;
+    if (!state.outline && state.bytes > BUDGETS.MAX_INPUT_BYTES) {
+      btn.textContent = tr('حدّد جزء من الكود', 'Select part of the code');
+      btn.removeAttribute('aria-haspopup');
+      btn.removeAttribute('aria-expanded');
+      return;
+    }
     if (state.activeScope) {
       btn.textContent = tr(
         `النطاق: ${fmtNum(state.activeScope.startLine)}–${fmtNum(state.activeScope.endLine)}`,
@@ -1786,6 +1819,7 @@
     renderCoverageBanner();
     renderScopeCard();
     renderDiagnosticCard();
+    renderWritingHint();
     renderActiveLineBadges();
     renderOutOfScopePrompt();
     renderInspectorWindow();
@@ -1929,37 +1963,47 @@
 
     /* المحرّر: الكتابة مع إبطاء لطيف (180ms) واللصق الفوري بدون أي اقتطاع */
     const codeInput = $('execCodeInput');
-    let justPasted = false;
-    codeInput.addEventListener('paste', () => {
-      justPasted = true;
-    });
-
     codeInput.addEventListener('input', () => {
-      const val = codeInput.value;
-      state.sourceText = val;
+      state.sourceText = codeInput.value;
       state.starterId = '';
-      // إذا استُبدل الكود وكان النطاق السابق خارج عدد الأسطر الجديد، أعد التقييم من الملف الكامل
-      const newLineCount = val.replace(/\r\n?/g, '\n').split('\n').length;
-      if (state.activeScope && (state.activeScope.startLine > newLineCount || justPasted)) {
-        state.activeScope = null;
+      state.activeScope = null;
+      state.diagnostic = null;
+      state.outline = null;
+      $('execSelectionStatus').textContent = '';
+      if (state.inFlightJobId !== null) {
+        terminateWorker();
+        clearJobTimers();
+        state.inFlightJobId = null;
+        state.isAnalyzing = false;
+        hideProgressUI();
       }
-      state.lines = val.replace(/\r\n?/g, '\n').split('\n');
-      state.bytes = utf8ByteLength(val);
-      renderStatsBadge();
-      renderInspectorWindow();
-
-      document.querySelectorAll('#execStarterPills .exec-starter-pill').forEach(b => {
+      document.querySelectorAll('#execStarterPills .is-active').forEach(b => {
         b.classList.remove('is-active');
         b.setAttribute('aria-pressed', 'false');
       });
 
       if (debounceTimer) clearTimeout(debounceTimer);
-      if (justPasted) {
-        justPasted = false;
-        runAnalysisJob();
-      } else {
-        debounceTimer = setTimeout(() => runAnalysisJob(), 180);
+      debounceTimer = setTimeout(() => runAnalysisJob(), 180);
+    });
+
+    $('execWritingGuide').addEventListener('toggle', renderWritingHint);
+    $('execAnalyzeSelection').addEventListener('click', () => {
+      const { selectionStart, selectionEnd, value } = codeInput;
+      const status = $('execSelectionStatus');
+      if (selectionStart === selectionEnd) {
+        status.textContent = tr('ظلّل دالة أو مجموعة أسطر بالمحرّر أولاً.', 'Select a function or some lines in the editor first.');
+        return;
       }
+      const start = selectionStart === 0 ? 0 : value.lastIndexOf('\n', selectionStart - 1) + 1;
+      const nextBreak = value.indexOf('\n', selectionEnd - 1);
+      const end = nextBreak === -1 ? value.length : nextBreak;
+      const startLine = value.slice(0, start).split('\n').length;
+      const source = value.slice(start, end);
+      const endLine = startLine + source.split('\n').length - 1;
+      state.activeScope = { startLine, endLine, kind: 'selection' };
+      state.sourceText = value;
+      status.textContent = tr(`التحديد: الأسطر ${startLine}–${endLine}.`, `Selection: lines ${startLine}–${endLine}.`);
+      runAnalysisJob({ selection: { source, startLine } });
     });
 
     $('execEditorCollapseBtn').addEventListener('click', () => {
@@ -2001,6 +2045,14 @@
 
     /* محدّد النطاق الصريح (Scope Picker Modal) وشريط التغطية */
     $('execScopeToggleBtn').addEventListener('click', () => {
+      if (!state.outline && (state.bytes > BUDGETS.MAX_INPUT_BYTES || state.sourceText.length > BUDGETS.MAX_INPUT_BYTES)) {
+        if (isNarrowCodeMobile()) {
+          setMobileTab('code');
+          setMobileCodeMode('edit');
+        }
+        $('execCodeInput').focus();
+        return;
+      }
       if (!state.outline && state.bytes <= BUDGETS.MAX_INPUT_BYTES) {
         state.outline = scanOutline(state.sourceText);
       }

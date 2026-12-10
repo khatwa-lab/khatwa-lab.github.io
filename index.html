@@ -111,10 +111,6 @@
         <span id="navFlowLabel">مشاهد Flow</span>
         <span class="mode-pill" dir="ltr">Flow</span>
       </button>
-      <button class="mode-tab" id="navSkillBtn" type="button" data-view="skill">
-        <span id="navSkillLabel">اصنع مهارة</span>
-        <span class="mode-pill" dir="ltr">SKILL.md</span>
-      </button>
       <button class="mode-tab" id="navExecBtn" type="button" data-view="exec">
         <span id="navExecLabel">مسار التنفيذ</span>
         <span class="mode-pill" dir="ltr">Python</span>
@@ -317,95 +313,6 @@
       </section>
     </section>
 
-    <section class="skill-view" id="skillView" hidden>
-      <div class="skill-view-bar panel">
-        <button class="btn btn-soft" id="skillBackBtn" type="button">
-          <span class="ws-back-arrow" aria-hidden="true">→</span>
-          <span id="skillBackLabel">العودة للمسار</span>
-        </button>
-      </div>
-
-      <section class="skill-card panel" id="skillBuilder" aria-labelledby="skillSectionTitle">
-        <div class="skill-head">
-          <div class="skill-head-copy">
-            <div class="skill-eyebrow" id="skillEyebrow">أداة مستقلة · محلية بالكامل</div>
-            <h2 id="skillSectionTitle">اصنع مهارة مع خُطوة</h2>
-            <p id="skillSectionSub">اختر مجلد مشروعك أو ملفاتك محليًا لبناء ملف <code>SKILL.md</code> منظم من المسارات والملاحظات — دون إرسال أي بيانات إلى أي خادم.</p>
-          </div>
-          <div class="skill-head-actions">
-            <span class="skill-badge" id="skillLocalBadge">SKILL.md · Local</span>
-            <button class="btn btn-soft skill-collapse-btn" id="skillToggle" type="button" aria-expanded="true" aria-controls="skillBody"><span id="skillToggleLabel">طي القسم</span><i class="chev" aria-hidden="true">▾</i></button>
-          </div>
-        </div>
-
-        <div class="skill-body" id="skillBody">
-          <div class="skill-privacy-note" id="skillPrivacyNote">يعمل هذا القسم محليًا بالكامل داخل المتصفح: لا تُرفع الملفات أو المسارات أو المحتويات إلى أي خادم أو واجهة ذكاء اصطناعي، ولا يُنفَّذ أي كود مستورد ولا تُعدَّل الملفات الأصلية.</div>
-
-          <div class="skill-import-bar">
-            <input id="skillFolderInput" type="file" webkitdirectory directory multiple hidden>
-            <input id="skillFilesInput" type="file" multiple hidden>
-            <button class="btn btn-play" id="skillPickFolderBtn" type="button"><span id="skillPickFolderLabel">اختر مجلد المشروع</span></button>
-            <button class="btn btn-soft" id="skillPickFilesBtn" type="button"><span id="skillPickFilesLabel">اختر ملفات (للجوال)</span></button>
-            <button class="btn btn-soft" id="skillClearBtn" type="button" hidden><span id="skillClearLabel">مسح الملفات</span></button>
-            <span class="skill-import-stats" id="skillImportStats" role="status"></span>
-          </div>
-
-          <div class="skill-grid">
-            <div class="skill-col skill-files-col">
-              <div class="skill-subhead">
-                <b id="skillTreeHeading">شجرة ملفات المشروع والملاحظات</b>
-                <div class="skill-tree-actions" id="skillTreeActions" hidden>
-                  <button class="mini-btn" id="skillExpandAllBtn" type="button">توسيع الكل</button>
-                  <button class="mini-btn" id="skillCollapseAllBtn" type="button">طي الكل</button>
-                </div>
-              </div>
-              <div class="skill-tree" id="skillTree"></div>
-
-              <details class="skill-skipped" id="skillSkippedBox" hidden>
-                <summary id="skillSkippedSummary"></summary>
-                <ul class="skill-skipped-list" id="skillSkippedList"></ul>
-              </details>
-            </div>
-
-            <div class="skill-col skill-meta-col">
-              <div class="skill-form-group">
-                <label class="skill-label" for="skillNameInput" id="skillNameLabel">اسم المهارة</label>
-                <input class="skill-input" id="skillNameInput" type="text" maxlength="80" placeholder="مثال: khatwa-project-guide">
-                <small class="skill-hint" id="skillSlugHint"></small>
-              </div>
-
-              <div class="skill-form-group">
-                <label class="skill-label" for="skillDescInput" id="skillDescLabel">وصف المهارة</label>
-                <textarea class="skill-textarea" id="skillDescInput" rows="2" maxlength="300" placeholder="اشرح متى تُستخدم هذه المهارة وما الذي تساعد على إنجازه."></textarea>
-              </div>
-
-              <div class="skill-form-group">
-                <div class="skill-subhead">
-                  <label class="skill-label" id="skillStepsLabel">خطوات العمل</label>
-                  <button class="mini-btn" id="skillAddStepBtn" type="button">+ إضافة خطوة</button>
-                </div>
-                <div class="skill-steps-list" id="skillStepsList"></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="skill-preview-card">
-            <div class="prompt-top">
-              <div>
-                <b id="skillPreviewHeading">معاينة SKILL.md</b>
-                <small id="skillPreviewSub">يضم التصدير الافتراضي المسارات المختارة والملاحظات فقط — دون كود خام أو أسرار.</small>
-              </div>
-              <div class="skill-preview-actions">
-                <button class="btn btn-soft" id="skillCopyBtn" type="button">نسخ Markdown</button>
-                <button class="btn btn-play" id="skillDownloadBtn" type="button"><span id="skillDownloadLabel">تنزيل SKILL.md</span></button>
-              </div>
-            </div>
-            <pre class="skill-preview-pre" id="skillMarkdownPreview" dir="ltr"></pre>
-          </div>
-        </div>
-      </section>
-    </section>
-
     <section class="exec-view" id="executionView" aria-labelledby="execTitle" data-mobile-tab="chart" hidden>
       <div class="exec-head panel">
         <div class="exec-head-top">
@@ -531,6 +438,12 @@
           <div class="exec-editor-wrap" id="execEditorWrap">
             <label class="exec-sr-only" for="execCodeInput" id="execCodeInputLabel">محرّر كود Python</label>
             <textarea class="exec-textarea" id="execCodeInput" dir="ltr" rows="7" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+            <button class="btn btn-soft" type="button" id="execAnalyzeSelection">حلّل التحديد</button>
+            <p id="execSelectionStatus" class="exec-hint-text" role="status"></p>
+            <details class="exec-writing-guide" id="execWritingGuide">
+              <summary class="disclosure-bar" id="execWritingLabel">ساعدني أكتب</summary>
+              <p id="execWritingHint" class="exec-hint-text" role="status"></p>
+            </details>
           </div>
 
           <div class="exec-outscope-prompt" id="execOutScopePrompt" role="status" hidden>
@@ -592,7 +505,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
   <script src="extras.js"></script>
-  <script src="skill-builder.js"></script>
   <script src="custom-color.js"></script>
   <script src="ai-track.js"></script>
   <script src="exec-worker.js"></script>

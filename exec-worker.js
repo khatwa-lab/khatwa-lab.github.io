@@ -2926,7 +2926,7 @@
     examples: STARTER_EXAMPLES,
     scanOutline,
     snapCustomRange,
-    parse(sourceText, scopeOrNull, customBudgets) {
+    parse(sourceText, scopeOrNull, customBudgets, selection) {
       const budgets = Object.assign({}, BUDGETS, customBudgets || {});
       const bytes = utf8ByteLength(sourceText);
       if (bytes > budgets.MAX_INPUT_BYTES) {
@@ -2949,7 +2949,9 @@
       }
 
       const { norm, lines } = splitNormalizedLines(sourceText);
-      const totalLines = lines.length;
+      const totalLines = selection ? selection.totalLines : lines.length;
+      const selectedStart = selection ? selection.startLine : 1;
+      const selectedEnd = selection ? selectedStart + lines.length - 1 : totalLines;
 
       const hasAnyCode = lines.some(l => {
         const tr = l.trim();
@@ -2960,22 +2962,26 @@
           status: 'empty',
           totalLines,
           bytes,
-          coverage: computeCoverage(totalLines, 1, Math.max(1, totalLines))
+          coverage: computeCoverage(totalLines, selectedStart, selectedEnd)
         };
       }
 
-      const outline = scanOutline(norm, budgets);
+      const outline = selection ? null : scanOutline(norm, budgets);
 
       let sliceStart = 1;
       let sliceEnd = totalLines;
       let activeScope = null;
-      if (scopeOrNull && scopeOrNull.startLine && scopeOrNull.endLine) {
+      if (selection) {
+        sliceStart = selectedStart;
+        sliceEnd = selectedEnd;
+        activeScope = { startLine: sliceStart, endLine: sliceEnd };
+      } else if (scopeOrNull && scopeOrNull.startLine && scopeOrNull.endLine) {
         sliceStart = Math.max(1, Math.min(totalLines, Math.floor(scopeOrNull.startLine)));
         sliceEnd = Math.max(sliceStart, Math.min(totalLines, Math.floor(scopeOrNull.endLine)));
         activeScope = Object.assign({}, scopeOrNull, { startLine: sliceStart, endLine: sliceEnd });
       }
 
-      const sliceLines = lines.slice(sliceStart - 1, sliceEnd);
+      const sliceLines = selection ? lines : lines.slice(sliceStart - 1, sliceEnd);
       const lineOffset = sliceStart - 1;
       const coverage = computeCoverage(totalLines, sliceStart, sliceEnd);
 
@@ -3051,7 +3057,11 @@
       return { status: 'outline', outline, bytes };
     }
 
-    const parsed = adapter.parse(source, req.scope || null, budgets);
+    const candidate = req.selection;
+    const selection = candidate && Number.isSafeInteger(candidate.startLine) &&
+      Number.isSafeInteger(candidate.totalLines) && candidate.startLine > 0 &&
+      candidate.startLine <= candidate.totalLines ? candidate : null;
+    const parsed = adapter.parse(source, req.scope || null, budgets, selection);
     if (parsed.status !== 'ok') {
       return parsed;
     }
