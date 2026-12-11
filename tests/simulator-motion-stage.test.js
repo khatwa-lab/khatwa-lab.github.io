@@ -41,3 +41,23 @@ test('missing snapshots or output never synthesize a transition', () => {
   assert.deepEqual(last.outputs, []);
   assert.equal(buildStepViewModel(null, 0, '').hasSteps, false);
 });
+
+test('esc neutralizes injection payloads used by the new render paths', () => {
+  const { esc } = require('../trace-player.js');
+  for (const p of ['<img src=x onerror=alert(1)>', '"><script>alert(1)</script>', "'\"&<>"]) {
+    const out = esc(p);
+    assert.equal(/[<>"']/.test(out), false, out);
+  }
+});
+
+test('current-print rows and event code are rendered through escaping sinks only', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'trace-player.js'), 'utf8');
+  assert.match(src, /\$\{esc\(o\.text\)\}/);
+  assert.match(src, /\$\('tpEventCode'\)\.textContent\s*=/);
+  assert.doesNotMatch(src, /tpEventCode'\)\.innerHTML/);
+});
+
+test('console log box does not re-announce the whole log on every step', () => {
+  const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(html, /id="tpConsoleBox"[^>]*aria-live="off"/);
+});
