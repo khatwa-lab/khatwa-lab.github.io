@@ -877,6 +877,9 @@
     renderLangSwitch();
     renderJsSupport();
 
+    if ($('execBadgeShort')) {
+      $('execBadgeShort').textContent = tr('تحليل محلي', 'Local analysis');
+    }
     $('execEyebrow').textContent = tr(
       `تحليل ساكن محلي 100% · ${langLabel} · لا يُنفَّذ الكود ولا يُرسل لأي خادم`,
       `100% local static analysis · ${langLabel} · Never executes or transmits code`
@@ -885,10 +888,10 @@
       `مسار التنفيذ التفاعلي (${langLabel})`,
       `${langLabel} Execution View`
     );
-    $('execSub').textContent = tr(
-      'ابدأ بمثال. اضغط على أي خطوة بالمخطط حتى تشوف سطرها.',
-      'Start with an example. Tap a step in the diagram to see its source line.'
-    );
+    if ($('execSub')) {
+      $('execSub').textContent = '';
+      $('execSub').hidden = true;
+    }
 
     $('execStartersLabel').textContent = tr('أمثلة تمهيدية للمبتدئين:', 'Starter examples:');
     $('execStarterPills').setAttribute('aria-label', tr(`أمثلة ${langLabel} التمهيدية`, `${langLabel} starter examples`));
@@ -927,10 +930,7 @@
         );
     renderEditorToggleText();
 
-    $('execInspectorTitle').textContent = tr(
-      'مفتّش الأسطر المرقّم (اضغط أي سطر لتحديد خطوته)',
-      'Numbered Line Inspector (click any line to select its node)'
-    );
+    $('execInspectorTitle').textContent = tr('مفتّش الأسطر', 'Line inspector');
     $('execInspector').setAttribute('aria-label', tr(`أسطر كود ${langLabel} المرقّمة`, `Numbered ${langLabel} source lines`));
 
     $('execChartCardTitle').textContent = tr('مخطط سير التنفيذ', 'Control-Flow Chart');

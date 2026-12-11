@@ -16,7 +16,8 @@
     details: ['تفاصيل إضافية', 'More detail'],
     challenge: ['تحدٍّ قصير', 'Quick challenge'],
     right: ['صحيح! ', 'Correct! '], wrong: ['إجابة غير صحيحة، حاول مرة أخرى.', 'Not quite, try again.'],
-    copy: ['نسخ', 'Copy'], copied: ['تم النسخ.', 'Copied.']
+    copy: ['نسخ', 'Copy'], copied: ['تم النسخ.', 'Copied.'],
+    toolDiff: ['اختلاف الأدوات', 'Tool differences']
   };
 
   /* ---------- الدروس ---------- */
@@ -40,9 +41,9 @@
       id: 'skill', title: ['الـ Skill: تعليمات تُعاد', 'Skill: instructions you reuse'],
       sub: ['احفظ طريقة عملك لمهمة تتكرر بدل أن تكتبها كل مرة.', 'Save how you do a recurring task instead of retyping it every time.'],
       concept: [
-        ['الـ Prompt طلب لمرة واحدة. أما الـ <b>Skill</b> فهي تعليمات مكتوبة مرة واحدة لمهمة تتكرر، مثل «اكتب تقريري الأسبوعي بنفس الصيغة»، وتُعاد تلقائياً أو عند الطلب بحسب الأداة.', 'A prompt is a one-off request. A <b>skill</b> is a set of instructions written once for a task that keeps coming back, like “write my weekly report in the same format”, reused by the tool when needed.'],
-        ['<b>تنبيه:</b> الأدوات لا تتعامل مع الـ Skills بالطريقة نفسها. بعضها يقرأ ملف <code>SKILL.md</code> من مجلد، وبعضها يقبل تعليمات تلصقها يدوياً، وبعضها لا يملك مفهوم Skill أصلاً. راجع توثيق أداتك.', '<b>Note:</b> tools do not all handle skills the same way. Some read a <code>SKILL.md</code> from a folder, some take instructions you paste in, and some have no skill concept at all. Check your tool\'s docs.']
+        ['الـ Prompt طلب لمرة واحدة. أما الـ <b>Skill</b> فهي تعليمات مكتوبة مرة واحدة لمهمة تتكرر، مثل «اكتب تقريري الأسبوعي بنفس الصيغة»، وتُعاد تلقائياً أو عند الطلب بحسب الأداة.', 'A prompt is a one-off request. A <b>skill</b> is a set of instructions written once for a task that keeps coming back, like “write my weekly report in the same format”, reused by the tool when needed.']
       ],
+      toolDiff: ['<b>تنبيه:</b> الأدوات لا تتعامل مع الـ Skills بالطريقة نفسها. بعضها يقرأ ملف <code>SKILL.md</code> من مجلد، وبعضها يقبل تعليمات تلصقها يدوياً، وبعضها لا يملك مفهوم Skill أصلاً. راجع توثيق أداتك.', '<b>Note:</b> tools do not all handle skills the same way. Some read a <code>SKILL.md</code> from a folder, some take instructions you paste in, and some have no skill concept at all. Check your tool\'s docs.'],
       detail: [
         ['<p>يبدأ الملف عادة بترويسة فيها <code>name</code> و<code>description</code>. الوصف يخبر الأداة متى تستخدم المهارة. بعد ذلك تأتي خطوات قصيرة ومحددة. لا تضع فيها أسراراً.</p>', '<p>The file usually starts with a header holding <code>name</code> and <code>description</code>. The description tells the tool when to use the skill. Short, specific steps follow. Keep secrets out of it.</p>']
       ],
@@ -243,10 +244,15 @@ description: Use when I ask for my weekly status report.
   }
   function renderLesson() {
     const l = cur, idx = LESSONS.indexOf(l);
-    $('aiTitle').textContent = t(l.title); $('aiSub').textContent = t(l.sub); $('aiEyebrow').textContent = t(TXT.eyebrow);
+    $('aiTitle').textContent = t(l.title);
+    if ($('aiSub')) { $('aiSub').textContent = ''; $('aiSub').hidden = true; }
+    $('aiEyebrow').textContent = t(TXT.eyebrow);
     $('aiProgress').textContent = `${String(idx + 1).padStart(2, '0')} / ${String(LESSONS.length).padStart(2, '0')}`;
     $('aiBar').style.width = `${(idx + 1) / LESSONS.length * 100}%`;
-    $('aiConcept').innerHTML = l.concept.map(c => `<p>${t(c)}</p>`).join('');
+    const toolDiffHtml = l.toolDiff
+      ? `<details class="ai-tool-diff"><summary class="disclosure-bar"><span class="ai-tool-diff-label"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>${esc(t(TXT.toolDiff))}</span></span><i class="chev" aria-hidden="true">▾</i></summary><div class="ai-tool-diff-body"><p>${t(l.toolDiff)}</p></div></details>`
+      : '';
+    $('aiConcept').innerHTML = l.concept.map(c => `<p>${t(c)}</p>`).join('') + toolDiffHtml;
     const wasOpen = $('aiDetailBtn').getAttribute('aria-expanded') === 'true';
     $('aiDetailBtn').firstElementChild.textContent = t(TXT.details); $('aiDetail').innerHTML = l.detail.map(d => t(d)).join('');
     $('aiDetail').hidden = !wasOpen;

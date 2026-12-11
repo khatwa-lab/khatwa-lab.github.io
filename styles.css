@@ -3403,4 +3403,146 @@ html.i18n-pending body{visibility:hidden;animation:i18n-reveal 0s 2.5s forwards}
   }
 }
 
+/* ---------- أيقونات الواجهة الموحّدة ودليل الاستخدام والشارات القابلة للطيّ ---------- */
+.ui-ico{
+  width:15px;
+  height:15px;
+  flex:none;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  vertical-align:-2px;
+}
+html[dir="rtl"] .rtl-flip{
+  transform:scaleX(-1);
+}
+.btn-guide{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+.guide-panel{
+  max-width:520px;
+  width:min(92vw,520px);
+}
+.guide-tasks{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+  margin-top:8px;
+}
+.guide-task{
+  padding:10px 12px;
+  border:1.5px solid var(--line);
+  border-radius:10px;
+  background:var(--sunk);
+}
+.guide-task b{
+  display:block;
+  font-size:13.5px;
+  color:var(--ink);
+  margin-bottom:4px;
+}
+.guide-task p{
+  margin:0;
+  font-size:12.5px;
+  line-height:1.6;
+  color:var(--ink2);
+}
+.local-badge-details{
+  display:inline-block;
+  max-width:100%;
+  margin-bottom:6px;
+}
+.local-badge-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 10px;
+  border-radius:99px;
+  border:1.5px solid var(--line2);
+  background:var(--sunk);
+  color:var(--ink2);
+  font-size:12px;
+  font-weight:700;
+  cursor:pointer;
+  list-style:none;
+}
+.local-badge-pill::-webkit-details-marker{display:none}
+.local-badge-details[open] .local-badge-pill{
+  border-color:var(--clay);
+  color:var(--ink);
+}
+.local-badge-details[open] .local-badge-pill .chev{
+  transform:rotate(180deg);
+}
+.local-badge-body{
+  margin-top:6px;
+  padding:8px 10px;
+  border-radius:8px;
+  border:1px solid var(--line);
+  background:var(--sunk);
+  color:var(--ink2);
+  font-size:12.5px;
+  line-height:1.55;
+  overflow-wrap:anywhere;
+}
+.flow-prompt-preview{
+  margin-top:10px;
+}
+.flow-prompt-preview > summary{
+  list-style:none;
+  cursor:pointer;
+}
+.flow-prompt-preview > summary::-webkit-details-marker{display:none}
+.flow-prompt-preview[open] > summary .chev{
+  transform:rotate(180deg);
+}
+.flow-prompt-preview #promptText{
+  margin-top:10px;
+}
+.ai-tool-diff{
+  margin-top:10px;
+}
+.ai-tool-diff > summary{
+  list-style:none;
+  cursor:pointer;
+}
+.ai-tool-diff > summary::-webkit-details-marker{display:none}
+.ai-tool-diff-label{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+.ai-tool-diff[open] > summary .chev{
+  transform:rotate(180deg);
+}
+.ai-tool-diff-body{
+  margin-top:8px;
+  padding:10px 12px;
+  border-radius:8px;
+  border:1px solid var(--line);
+  background:var(--sunk);
+}
+.ai-tool-diff-body p{
+  margin:0;
+}
+.tp-review-diag-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+.local-badge-pill:focus-visible,
+.flow-prompt-preview > summary:focus-visible,
+.ai-tool-diff > summary:focus-visible{
+  outline:2.5px solid var(--clay);
+  outline-offset:2px;
+}
+@media(max-width:420px){
+  .btn-guide{padding:0 10px;font-size:12px}
+}
+
+
 

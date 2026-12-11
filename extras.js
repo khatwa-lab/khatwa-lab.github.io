@@ -235,7 +235,7 @@
   function renderExercises() {
     const id = current.id, list = EX[id] || [];
     $('exTitle').textContent = tx('title');
-    $('exSub').textContent = tx('sub');
+    if ($('exSub')) $('exSub').textContent = tx('sub');
     $('exBody').innerHTML = list.map((q, qi) => {
       const opts = Array.isArray(q.o) ? q.o : q.o[ui];
       const solved = !!(done[id] && done[id][qi]);
@@ -338,6 +338,76 @@
         }
       }
     });
+  }
+
+  /* ---------- دليل الاستخدام (4 مهام مختصرة) ---------- */
+  const guideBtn = $('guideToggle'), guideDialog = $('guidePanel'), guideClose = $('guideCloseBtn');
+  function syncGuideTexts() {
+    const en = ui === 'en';
+    if ($('guideToggleLabel')) $('guideToggleLabel').textContent = en ? 'Quick guide' : 'دليل الاستخدام';
+    if ($('guideModalTitle')) $('guideModalTitle').textContent = en ? 'Quick guide' : 'دليل الاستخدام';
+    if (guideClose) guideClose.setAttribute('aria-label', en ? 'Close guide' : 'إغلاق الدليل');
+    const tasks = [
+      ['guideTask1Title', 'تشغيل درس', 'Run a lesson'],
+      ['guideTask1Body', 'اضغط «شغّل الحركة» لتتبّع تنفيذ الكود خطوةً بخطوة، أو غيّر القيم في المشهد لتجربة حالات جديدة.', 'Press “Play animation” to trace the code step by step, or change values in the scene to test new cases.'],
+      ['guideTask2Title', 'نسخ مشهد', 'Copy a scene'],
+      ['guideTask2Body', 'في «مشاهد Flow»، اختر الدرس واضغط «نسخ الوصف». النص يُبنى محلياً على جهازك بلا API ويمكن فتح معاينته عند الحاجة.', 'In Flow prompts, choose a lesson and click Copy. Text is prepared locally on your device with no API; open Preview if needed.'],
+      ['guideTask3Title', 'ربط عقدة بسطر', 'Link node to line'],
+      ['guideTask3Body', 'في «مسار التنفيذ»، ابدأ بمثال واضغط أي خطوة في المخطط أو أي سطر في مفتّش الأسطر لتحديدهما معاً.', 'In Execution view, start with an example and click any diagram node or line in the line inspector to highlight both.'],
+      ['guideTask4Title', 'تتبّع قيمة', 'Trace a value'],
+      ['guideTask4Body', 'في «محاكي الكود»، اضغط «شغّل» لتتبّع المتغيرات والمصفوفات وMap وناتج الطباعة خطوة بخطوة داخل بيئة معزولة.', 'In Code simulator, click Run to inspect variables, arrays, Maps, and console output step by step in an isolated sandbox.']
+    ];
+    for (const [id, ar, enTxt] of tasks) {
+      const el = $(id);
+      if (el) el.textContent = en ? enTxt : ar;
+    }
+  }
+  function isGuideOpen() {
+    if (!guideDialog) return false;
+    return typeof guideDialog.open === 'boolean' ? guideDialog.open : !guideDialog.hidden;
+  }
+  function openGuideDialog() {
+    if (!guideDialog || isGuideOpen()) return;
+    syncGuideTexts();
+    guideDialog.hidden = false;
+    if (typeof guideDialog.showModal === 'function') {
+      try { guideDialog.showModal(); } catch (e) { guideDialog.setAttribute('open', ''); }
+    } else {
+      guideDialog.setAttribute('open', '');
+    }
+    if (guideBtn) guideBtn.setAttribute('aria-expanded', 'true');
+  }
+  function closeGuideDialog(restoreFocus = true) {
+    if (!guideDialog) return;
+    if (typeof guideDialog.close === 'function' && guideDialog.open) {
+      guideDialog.close();
+    } else {
+      guideDialog.removeAttribute('open');
+    }
+    if (guideBtn) {
+      guideBtn.setAttribute('aria-expanded', 'false');
+      if (restoreFocus && typeof guideBtn.focus === 'function') guideBtn.focus();
+    }
+  }
+  if (guideBtn && guideDialog) {
+    guideBtn.addEventListener('click', () => {
+      if (isGuideOpen()) closeGuideDialog(true);
+      else openGuideDialog();
+    });
+    if (guideClose) guideClose.addEventListener('click', () => closeGuideDialog(true));
+    guideDialog.addEventListener('click', e => {
+      if (e.target === guideDialog) closeGuideDialog(true);
+    });
+    guideDialog.addEventListener('close', () => {
+      if (guideBtn) {
+        guideBtn.setAttribute('aria-expanded', 'false');
+        if (document.activeElement === document.body || guideDialog.contains(document.activeElement)) {
+          guideBtn.focus();
+        }
+      }
+    });
+    document.addEventListener('khatwa:ui-change', syncGuideTexts);
+    syncGuideTexts();
   }
 
   const rail = $('lessonRail'), mobToggle = $('mobileLessonToggle');

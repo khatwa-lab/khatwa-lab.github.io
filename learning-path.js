@@ -649,10 +649,8 @@
     const curMeta = getLessonMeta(curCodeItem);
 
     $('flowStudioTitle').textContent = tr('أوصاف مشاهد Google Flow', 'Google Flow Scene Prompts');
-    $('flowStudioSub').textContent = tr(
-      'اختَر درس، وانسخ وصفه إلى Google Flow. النص يتجهّز على جهازك.',
-      'Choose a lesson and copy its prompt to Google Flow. The text is prepared on your device.'
-    );
+    $('flowStudioSub').textContent = tr('نسخ الوصف', 'Copy prompt');
+    if ($('flowPreviewLabel')) $('flowPreviewLabel').textContent = tr('معاينة الوصف', 'Preview prompt');
 
     const backArrow = document.querySelector('#flowBackToLessonBtn .ws-back-arrow');
     if (backArrow) backArrow.textContent = isEn() ? '←' : '→';

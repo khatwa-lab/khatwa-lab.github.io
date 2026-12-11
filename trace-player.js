@@ -723,6 +723,7 @@
     /* ---------- رسم العناصر ---------- */
     function renderStaticCopy() {
       if ($('navTraceLabel')) $('navTraceLabel').textContent = tr('محاكي الكود', 'Code simulator');
+      if ($('tpBadgeShort')) $('tpBadgeShort').textContent = tr('تنفيذ محلي', 'Local execution');
       if ($('tpEyebrow')) {
         $('tpEyebrow').textContent = tr(
           'يُنفَّذ الكود محلياً داخل بيئة معزولة بجهازك فقط، ولا يُرسل لأي خادم',
@@ -730,19 +731,12 @@
         );
       }
       if ($('tpTitle')) $('tpTitle').textContent = tr('محاكي الكود التفاعلي (JavaScript)', 'Interactive Code Simulator (JavaScript)');
-      if ($('tpSub')) {
-        $('tpSub').textContent = tr(
-          'شغّل الكود خطوة بخطوة وشاهد تغيّر المتغيرات والمصفوفات والقواميس وناتج الطباعة في وقتها الفعلي.',
-          'Run JavaScript step by step and inspect variables, arrays, Maps, call depth, and console output in real time.'
-        );
-      }
       if ($('tpStartersLabel')) $('tpStartersLabel').textContent = tr('أمثلة البدء (JavaScript):', 'Starter examples (JavaScript):');
       if ($('tpStarterPills')) $('tpStarterPills').setAttribute('aria-label', tr('أمثلة بدء JavaScript', 'JavaScript starter examples'));
       if ($('tpRunBtn')) $('tpRunBtn').textContent = tr('▶ شغّل', '▶ Run');
       if ($('tpResetExampleBtn')) $('tpResetExampleBtn').textContent = tr('إعادة المثال', 'Reset example');
       if ($('tpClearBtn')) $('tpClearBtn').textContent = tr('مسح', 'Clear');
       if ($('tpCodeCardTitle')) $('tpCodeCardTitle').textContent = tr('محرّر كود JavaScript', 'JavaScript Code Editor');
-      if ($('tpCodeCardSub')) $('tpCodeCardSub').textContent = tr('اكتب كودك ثم اضغط «شغّل» لتتبّعه سطراً بسطر', 'Write code then click Run to trace it line by line');
       if ($('tpCodeInputLabel')) $('tpCodeInputLabel').textContent = tr('محرّر كود JavaScript', 'JavaScript code editor');
       if ($('tpLinesPanel')) $('tpLinesPanel').setAttribute('aria-label', tr('تتبّع أسطر الكود', 'Code line execution tracker'));
       if ($('tpStageTitle')) $('tpStageTitle').textContent = tr('مشهد الخطوة والمتغيرات', 'Step Stage & Variables');
@@ -925,9 +919,22 @@
       const outSec = $('tpOutputSection');
       if (!vm.hasSteps) {
         emptyEl.hidden = false;
-        emptyEl.textContent = vm.diagnostic
-          ? tr('راجع رسالة التشخيص أعلاه لتصحيح الكود ثم اضغط «شغّل».', 'Review the diagnostic above, fix the code, then click Run.')
-          : tr('اضغط «شغّل» لبدء تتبّع الكود خطوة بخطوة.', 'Click Run to start tracing the code step by step.');
+        if (vm.diagnostic) {
+          emptyEl.innerHTML = `<button type="button" class="btn btn-soft mini-btn tp-review-diag-btn" id="tpReviewDiagBtn"><svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span>${esc(tr('راجع التشخيص', 'Review diagnostic'))}</span></button>`;
+          const revBtn = $('tpReviewDiagBtn');
+          if (revBtn) {
+            revBtn.addEventListener('click', () => {
+              const card = $('tpDiagCard');
+              if (card) {
+                card.setAttribute('tabindex', '-1');
+                card.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+                card.focus({ preventScroll: true });
+              }
+            });
+          }
+        } else {
+          emptyEl.textContent = tr('اضغط «شغّل» لبدء تتبّع الكود خطوة بخطوة.', 'Click Run to start tracing the code step by step.');
+        }
         varsSec.hidden = true;
         outSec.hidden = true;
         return;
