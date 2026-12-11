@@ -14,8 +14,40 @@
     maxArrayItems: 200,
     maxObjectKeys: 50,
     maxSnapshotDepth: 4,
-    maxStringLength: 2000
+    maxStringLength: 2000,
+    maxCallDepth: 100                   // أعمق استدعاء مسموح قبل أن يقترب مكدّس QuickJS من الانهيار
   });
+
+  /* حدود دنيا وعليا صارمة لأي ميزانية يمرّرها المستدعي (الصفحة): القيم غير الرقمية تعود للافتراضي */
+  const BUDGET_LIMITS = Object.freeze({
+    maxSteps: [1, 20000],
+    timeoutMs: [50, 4000],                          // أقل من مهلة الواجهة (5 ثوانٍ)
+    memoryLimitBytes: [1024 * 1024, 64 * 1024 * 1024],
+    maxStackSizeBytes: [32 * 1024, 512 * 1024],
+    maxOutputBytes: [64, 64 * 1024],
+    maxArrayItems: [1, 500],
+    maxObjectKeys: [1, 100],
+    maxSnapshotDepth: [1, 6],
+    maxStringLength: [16, 5000],
+    maxCallDepth: [1, 300]
+  });
+
+  function sanitizeBudgets(custom) {
+    const out = Object.assign({}, DEFAULT_BUDGETS);
+    if (!custom || typeof custom !== 'object') return out;
+    for (const key of Object.keys(BUDGET_LIMITS)) {
+      if (!Object.prototype.hasOwnProperty.call(custom, key)) continue;
+      const raw = custom[key];
+      let n = NaN;
+      if (typeof raw === 'number') n = raw;
+      else if (typeof raw === 'string' && raw.trim() !== '') n = Number(raw);
+      if (!Number.isFinite(n)) continue;
+      const lo = BUDGET_LIMITS[key][0];
+      const hi = BUDGET_LIMITS[key][1];
+      out[key] = Math.min(hi, Math.max(lo, Math.floor(n)));
+    }
+    return out;
+  }
 
   function makeDiagnostic(category, code, line, col, messageAr, messageEn, hintAr, hintEn, extra) {
     return Object.assign({
@@ -654,7 +686,7 @@ ${instrumentedBody}
 
   /* ---------- التنفيذ المعزول داخل QuickJS ---------- */
   async function traceJavaScript(source, customBudgets) {
-    const budgets = Object.assign({}, DEFAULT_BUDGETS, customBudgets || {});
+    const budgets = sanitizeBudgets(customBudgets);
     const codeText = typeof source === 'string' ? source : '';
 
     // 1. إعادة استخدام القائمة البيضاء ورسائل الرفض من javascriptAdapter في exec-worker.js بدون تكرار
@@ -759,6 +791,22 @@ ${instrumentedBody}
         if (evt.line) lastLine = evt.line;
         if (evt.col) lastCol = evt.col;
         if (typeof evt.depth === 'number') lastDepth = evt.depth;
+
+        // إيقاف نظيف قبل أن يقترب مكدّس QuickJS الأصلي من الانهيار (يظهر بـ Chrome مع بعض أشكال التكرار الذاتي)
+        if (typeof evt.depth === 'number' && evt.depth > budgets.maxCallDepth) {
+          budgetAbort = makeDiagnostic(
+            'budget',
+            'MAX_CALL_DEPTH',
+            evt.line || lastLine,
+            evt.col || lastCol,
+            `تجاوز البرنامج أقصى عمق للاستدعاءات (${budgets.maxCallDepth}). تم إيقاف التنفيذ مع حفظ التتبّع الجزئي.`,
+            `Program exceeded the maximum call depth (${budgets.maxCallDepth}). Execution stopped cleanly with partial trace.`,
+            'تأكد من وجود شرط إيقاف صحيح في الدالة المتكررة ذاتياً.',
+            'Ensure your recursive function has a reachable base case.',
+            { measured: evt.depth, limit: budgets.maxCallDepth }
+          );
+          return ffi.QTS_GetFalse();
+        }
 
         if (evt.kind === 'pre') {
           const beforeMap = snapToMap(evt.snap || []);
@@ -1160,6 +1208,8 @@ ${instrumentedBody}
 
   const api = {
     DEFAULT_BUDGETS,
+    BUDGET_LIMITS,
+    sanitizeBudgets,
     traceJavaScript,
     loadQuickJS,
     instrumentSource

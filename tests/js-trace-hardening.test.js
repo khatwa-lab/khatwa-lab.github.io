@@ -2,19 +2,20 @@
 /*
  * Hardening and contract tests for trace-worker.js (QuickJS JavaScript trace engine).
  * Complements tests/js-trace.test.js: documents the trace value schema the UI will consume,
- * checks the sandbox, every budget on its own, determinism, concurrency and caller-supplied budgets.
+ * checks the sandbox, every budget on its own, determinism, concurrency, caller-supplied budgets
+ * (sanitized and capped) and the call-depth limit.
  *
- * Tests marked `todo` describe known gaps. They run and report, but do not fail the suite.
- * Slow checks run only when KHATWA_HARDENING_SLOW=1 so the PostToolUse hook stays fast.
+ * Note: the QuickJS abort seen in Chrome on deep recursion (JS_FreeRuntime assertion) does not
+ * reproduce in Node. The call-depth cap keeps execution far from the native stack limit; verify
+ * in a real browser too (see docs/handoffs or the PR notes) because node tests cannot catch it.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
 
 const TRACE_WORKER_PATH = path.join(__dirname, '..', 'trace-worker.js');
-const { traceJavaScript, DEFAULT_BUDGETS } = require(TRACE_WORKER_PATH);
+const { traceJavaScript, DEFAULT_BUDGETS, BUDGET_LIMITS, sanitizeBudgets } = require(TRACE_WORKER_PATH);
 
 const outputs = result => result.steps.filter(s => s.event === 'output').map(s => s.output);
 const lastVar = (result, name) => {
@@ -22,7 +23,6 @@ const lastVar = (result, name) => {
   assert.ok(withVar.length > 0, 'variable ' + name + ' never appeared in the trace');
   return withVar[withVar.length - 1].vars.find(v => v.name === name).after;
 };
-const SLOW = process.env.KHATWA_HARDENING_SLOW === '1';
 
 test.describe('contract: budgets and result schema', () => {
   test('default budgets are the documented values and frozen', () => {
@@ -37,7 +37,8 @@ test.describe('contract: budgets and result schema', () => {
         maxArrayItems: DEFAULT_BUDGETS.maxArrayItems,
         maxObjectKeys: DEFAULT_BUDGETS.maxObjectKeys,
         maxSnapshotDepth: DEFAULT_BUDGETS.maxSnapshotDepth,
-        maxStringLength: DEFAULT_BUDGETS.maxStringLength
+        maxStringLength: DEFAULT_BUDGETS.maxStringLength,
+        maxCallDepth: DEFAULT_BUDGETS.maxCallDepth
       },
       {
         maxSteps: 2000,
@@ -48,7 +49,8 @@ test.describe('contract: budgets and result schema', () => {
         maxArrayItems: 200,
         maxObjectKeys: 50,
         maxSnapshotDepth: 4,
-        maxStringLength: 2000
+        maxStringLength: 2000,
+        maxCallDepth: 100
       }
     );
   });
@@ -204,10 +206,12 @@ test.describe('sandbox', () => {
 test.describe('budgets: each limit stops execution on its own', () => {
   const cases = [
     { name: 'steps', src: 'while (true) {}', budgets: { maxSteps: 50 }, code: 'MAX_TRACE_STEPS' },
-    { name: 'time', src: 'while (true) {}', budgets: { maxSteps: 1e9, timeoutMs: 300 }, code: 'MAX_TRACE_TIME' },
-    { name: 'memory', src: 'let s = "x";\nwhile (true) {\n  s = s + s;\n}', budgets: { maxSteps: 1e9, memoryLimitBytes: 8 * 1024 * 1024 }, code: 'MAX_MEMORY_BYTES' },
-    { name: 'stack', src: 'function f(n) {\n  return f(n + 1);\n}\nf(1);', budgets: { maxSteps: 1e9 }, code: 'MAX_STACK_SIZE' },
-    { name: 'output', src: 'while (true) {\n  console.log("0123456789");\n}', budgets: { maxSteps: 1e9, maxOutputBytes: 200 }, code: 'MAX_OUTPUT_BYTES' }
+    // كل خطوة هنا تلتقط مصفوفة كبيرة فتبطؤ، فتبلغ المهلة القصيرة قبل سقف الخطوات
+    { name: 'time', src: 'const a = [0];\nlet i = 1;\nwhile (i < 100000) {\n  a[i] = i;\n  i = i + 1;\n}', budgets: { maxSteps: 20000, timeoutMs: 100 }, code: 'MAX_TRACE_TIME' },
+    { name: 'memory', src: 'let s = "x";\nwhile (true) {\n  s = s + s;\n}', budgets: { maxSteps: 20000, memoryLimitBytes: 8 * 1024 * 1024 }, code: 'MAX_MEMORY_BYTES' },
+    { name: 'call depth', src: 'function f(n) {\n  return f(n + 1);\n}\nf(1);', budgets: { maxSteps: 20000 }, code: 'MAX_CALL_DEPTH' },
+    { name: 'stack', src: 'function f(n) {\n  return f(n + 1);\n}\nf(1);', budgets: { maxSteps: 20000, maxCallDepth: 300, maxStackSizeBytes: 32 * 1024 }, code: 'MAX_STACK_SIZE' },
+    { name: 'output', src: 'while (true) {\n  console.log("0123456789");\n}', budgets: { maxOutputBytes: 200 }, code: 'MAX_OUTPUT_BYTES' }
   ];
   for (const c of cases) {
     test(c.name + ' budget truncates with a partial trace and a diagnostic, then the engine still works', async () => {
@@ -300,19 +304,110 @@ test.describe('robustness', () => {
   });
 });
 
-test.describe('known gaps (todo): caller-supplied budgets', () => {
-  test('non-finite budgets must not disable the limits', { todo: 'NaN budgets currently disable step and time limits (infinite loop)', skip: !SLOW && 'slow: set KHATWA_HARDENING_SLOW=1' }, () => {
-    const script =
-      "const E = require(" + JSON.stringify(TRACE_WORKER_PATH) + ");" +
-      "E.traceJavaScript('let i = 0;\\nwhile (true) {\\n  i = i + 1;\\n}', { maxSteps: NaN, timeoutMs: NaN })" +
-      ".then(r => { console.log(r.status); process.exit(0); });";
-    const run = spawnSync(process.execPath, ['-e', script], { timeout: 4000, encoding: 'utf8' });
-    assert.notEqual(run.error && run.error.code, 'ETIMEDOUT', 'trace must stop on its own');
-    assert.match(run.stdout || '', /truncated/);
+test.describe('caller-supplied budgets are sanitized and capped', () => {
+  test('non-finite or non-numeric values fall back to the defaults', () => {
+    for (const bad of [NaN, Infinity, -Infinity, undefined, 'abc', {}, [], () => 1]) {
+      const b = sanitizeBudgets({ maxSteps: bad, timeoutMs: bad, memoryLimitBytes: bad });
+      assert.equal(b.maxSteps, DEFAULT_BUDGETS.maxSteps);
+      assert.equal(b.timeoutMs, DEFAULT_BUDGETS.timeoutMs);
+      assert.equal(b.memoryLimitBytes, DEFAULT_BUDGETS.memoryLimitBytes);
+    }
   });
 
-  test('caller budgets must be capped at hard upper bounds', { todo: 'worker accepts any maxSteps from the page (no upper cap)' }, async () => {
-    const r = await traceJavaScript('while (true) {}', { maxSteps: 1e9, timeoutMs: 400 });
-    assert.ok(r.steps.length <= 20000, 'got ' + r.steps.length + ' steps; expected a hard cap of 20000');
+  test('values are clamped to the hard limits and floored to integers', () => {
+    for (const [key, [lo, hi]] of Object.entries(BUDGET_LIMITS)) {
+      assert.equal(sanitizeBudgets({ [key]: -1e12 })[key], lo, key + ' lower bound');
+      assert.equal(sanitizeBudgets({ [key]: 1e12 })[key], hi, key + ' upper bound');
+    }
+    assert.equal(sanitizeBudgets({ maxSteps: 1234.9 }).maxSteps, 1234);
+    assert.equal(sanitizeBudgets({ maxSteps: '500' }).maxSteps, 500, 'numeric strings are accepted as numbers');
+  });
+
+  test('unknown keys and non-object input are ignored', () => {
+    assert.deepEqual(sanitizeBudgets(null), { ...DEFAULT_BUDGETS });
+    assert.deepEqual(sanitizeBudgets('x'), { ...DEFAULT_BUDGETS });
+    const b = sanitizeBudgets({ evil: 1, __proto__: { maxSteps: 5 } });
+    assert.equal(b.evil, undefined);
+    assert.equal(b.maxSteps, DEFAULT_BUDGETS.maxSteps);
+  });
+
+  test('the defaults themselves lie inside the limits', () => {
+    for (const [key, [lo, hi]] of Object.entries(BUDGET_LIMITS)) {
+      assert.ok(DEFAULT_BUDGETS[key] >= lo && DEFAULT_BUDGETS[key] <= hi, key);
+    }
+  });
+
+  test('NaN budgets no longer disable the limits (used to hang on an infinite loop)', async () => {
+    const t0 = Date.now();
+    const r = await traceJavaScript('let i = 0;\nwhile (true) {\n  i = i + 1;\n}', { maxSteps: NaN, timeoutMs: NaN });
+    assert.equal(r.status, 'truncated');
+    assert.equal(r.reason.code, 'MAX_TRACE_STEPS');
+    assert.equal(r.steps.length, DEFAULT_BUDGETS.maxSteps);
+    assert.ok(Date.now() - t0 < 5000);
+  });
+
+  test('maxSteps is capped at the hard upper bound', async () => {
+    const r = await traceJavaScript('while (true) {}', { maxSteps: 1e9, timeoutMs: 4000 });
+    assert.equal(r.status, 'truncated');
+    assert.ok(r.steps.length <= BUDGET_LIMITS.maxSteps[1], 'got ' + r.steps.length + ' steps');
+  });
+
+  test('string payloads in budgets cannot alter the generated program', async () => {
+    const r = await traceJavaScript('let a = [1, 2, 3];\nconsole.log(a.length);', {
+      maxArrayItems: '1);globalThis.__pwned = 1;(',
+      maxObjectKeys: '2;throw new Error("x")',
+      maxStringLength: '1+1'
+    });
+    assert.equal(r.status, 'ok');
+    assert.deepEqual(outputs(r), ['3']);
+    assert.deepEqual(lastVar(r, 'a'), [1, 2, 3], 'array caps fell back to the defaults');
+  });
+});
+
+test.describe('call depth limit (keeps execution away from the native stack limit)', () => {
+  test('infinite recursion stops with MAX_CALL_DEPTH, a partial trace and bilingual messages', async () => {
+    const r = await traceJavaScript('function f(n) {\n  return f(n + 1);\n}\nf(1);');
+    assert.equal(r.status, 'truncated');
+    assert.equal(r.reason.code, 'MAX_CALL_DEPTH');
+    assert.equal(r.reason.limit, DEFAULT_BUDGETS.maxCallDepth);
+    assert.ok(r.steps.length > 0);
+    assert.ok(Math.max(...r.steps.map(s => s.depth)) <= DEFAULT_BUDGETS.maxCallDepth + 1);
+    assert.ok(r.reason.messageAr.length > 0 && r.reason.messageEn.length > 0);
+  });
+
+  test('the recursion shapes that aborted QuickJS in Chrome now stop cleanly', async () => {
+    const cases = {
+      'array arguments': 'function g(n, arr) {\n  return g(n + 1, [arr, n]);\n}\ng(1, []);',
+      'finite but deep': 'function d(n) {\n  if (n === 0) {\n    return 0;\n  }\n  return d(n - 1) + 1;\n}\nconsole.log(d(5000));',
+      'mutual': 'function a(n) {\n  return b(n + 1);\n}\nfunction b(n) {\n  return a(n + 1);\n}\na(1);'
+    };
+    for (const [name, src] of Object.entries(cases)) {
+      const r = await traceJavaScript(src);
+      assert.equal(r.status, 'truncated', name);
+      assert.equal(r.reason.code, 'MAX_CALL_DEPTH', name);
+    }
+  });
+
+  test('ordinary teaching recursion well under the limit completes', async () => {
+    const r = await traceJavaScript('function fact(n) {\n  if (n <= 1) {\n    return 1;\n  }\n  return n * fact(n - 1);\n}\nconsole.log(fact(10));', { maxSteps: 5000 });
+    assert.equal(r.status, 'ok');
+    assert.deepEqual(outputs(r), ['3628800']);
+    assert.equal(Math.max(...r.steps.map(s => s.depth)), 10);
+  });
+
+  test('the depth limit can be lowered and is capped', async () => {
+    const low = await traceJavaScript('function f(n) {\n  return f(n + 1);\n}\nf(1);', { maxCallDepth: 5 });
+    assert.equal(low.reason.code, 'MAX_CALL_DEPTH');
+    assert.equal(low.reason.limit, 5);
+    const high = await traceJavaScript('function f(n) {\n  return f(n + 1);\n}\nf(1);', { maxCallDepth: 1e9, maxSteps: 20000 });
+    assert.equal(high.reason.limit, BUDGET_LIMITS.maxCallDepth[1]);
+  });
+
+  test('the engine stays usable after repeated depth aborts', async () => {
+    for (let i = 0; i < 5; i++) {
+      const r = await traceJavaScript('function f(n) {\n  return f(n + 1);\n}\nf(1);');
+      assert.equal(r.reason.code, 'MAX_CALL_DEPTH');
+    }
+    assert.equal((await traceJavaScript('console.log(1);')).status, 'ok');
   });
 });

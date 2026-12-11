@@ -301,7 +301,7 @@ test('Edge case: deep recursion stops cleanly at stack or step limit with partia
   assert.equal(res.truncated, true);
   assert.ok(res.steps.length > 0);
   assert.equal(res.reason.category, 'budget');
-  assert.ok(['MAX_STACK_SIZE', 'MAX_TRACE_STEPS'].includes(res.reason.code));
+  assert.ok(['MAX_STACK_SIZE', 'MAX_TRACE_STEPS', 'MAX_CALL_DEPTH'].includes(res.reason.code));
   assert.ok(res.reason.messageAr.length > 0);
   assert.ok(res.reason.messageEn.length > 0);
 });
