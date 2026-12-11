@@ -12,6 +12,61 @@ const extras = source('extras.js');
 run(extras.slice(extras.indexOf('  const EX = {'), extras.indexOf('  const EXTXT')));
 const read = expression => JSON.parse(run('JSON.stringify(' + expression + ')'));
 
+const originalLines = {
+  strings: {
+    python: [
+      'word = "Code"',
+      'first = word[0]',
+      'size = len(word)',
+      'print(word + "Lab")'
+    ],
+    js: [
+      'const word = "Code";',
+      'const first = word[0];',
+      'const size = word.length;',
+      'console.log(word + "Lab");'
+    ],
+    java: [
+      'String word = "Code";',
+      'char first = word.charAt(0);',
+      'int size = word.length();',
+      'System.out.println(word + "Lab");'
+    ],
+    cpp: [
+      'std::string word = "Code";',
+      'char first = word[0];',
+      'auto size = word.size();',
+      'std::cout << (word + "Lab");'
+    ]
+  },
+  maps: {
+    python: [
+      'points = {"Ali": 2}',
+      'ali = points["Ali"]',
+      'points["Noor"] = 3',
+      'print(ali)'
+    ],
+    js: [
+      'const points = new Map([["Ali", 2]]);',
+      'const ali = points.get("Ali");',
+      'points.set("Noor", 3);',
+      'console.log(ali);'
+    ],
+    java: [
+      'Map<String, Integer> points = new HashMap<>(Map.of("Ali", 2));',
+      'int ali = points.get("Ali");',
+      'points.put("Noor", 3);',
+      'System.out.println(ali);'
+    ],
+    cpp: [
+      'std::map<std::string, int> points{{"Ali", 2}};',
+      'int ali = points.at("Ali");',
+      'points.emplace("Noor", 3);',
+      'std::cout << ali;'
+    ]
+  }
+};
+
 for (const id of ['strings', 'maps']) {
   const text = id === 'strings';
   for (const lang of ['python', 'js', 'java', 'cpp']) {
@@ -19,7 +74,13 @@ for (const id of ['strings', 'maps']) {
       Object.assign(context, { id, lang });
       run('current = lessons.find(l => l.id === id); language = lang');
       const lines = read('current[language]');
-      assert.equal(lines.length, 4);
+      const plainLines = lines.map(line => {
+        assert.match(line, /<span class="(?:kw|name|num|str|fn)">/);
+        const plain = line.replace(/<span class="(?:kw|name|num|str|fn)">([^<>]*)<\/span>/g, '$1');
+        assert.doesNotMatch(plain, /[<>]/);
+        return plain.replaceAll('&lt;', '<').replaceAll('&gt;', '>');
+      });
+      assert.deepEqual(plainLines, originalLines[id][lang]);
       lines.forEach(line => assert.doesNotMatch(line, /[\r\n]/));
       assert.deepEqual(read('getSteps().map(resolveActiveLine)'), [0, 1, 2, 3]);
       const steps = read('getSteps()');

@@ -23,10 +23,30 @@ const lessons = [
     group: "التعامل مع النصوص",
     subtitle: "اختر حرفاً، احسب طول النص، وادمج نصين.",
     note: "الفهرسة تبدأ من 0، والدمج لا يضيف مسافة تلقائياً.",
-    python: ["word = \"Code\"","first = word[0]","size = len(word)","print(word + \"Lab\")"],
-    js: ["const word = \"Code\";","const first = word[0];","const size = word.length;","console.log(word + \"Lab\");"],
-    java: ["String word = \"Code\";","char first = word.charAt(0);","int size = word.length();","System.out.println(word + \"Lab\");"],
-    cpp: ["std::string word = \"Code\";","char first = word[0];","auto size = word.size();","std::cout &lt;&lt; (word + \"Lab\");"],
+    python: [
+      '<span class="name">word</span> = <span class="str">"Code"</span>',
+      '<span class="name">first</span> = <span class="name">word</span>[<span class="num">0</span>]',
+      '<span class="name">size</span> = <span class="fn">len</span>(<span class="name">word</span>)',
+      '<span class="fn">print</span>(<span class="name">word</span> + <span class="str">"Lab"</span>)'
+    ],
+    js: [
+      '<span class="kw">const</span> <span class="name">word</span> = <span class="str">"Code"</span>;',
+      '<span class="kw">const</span> <span class="name">first</span> = <span class="name">word</span>[<span class="num">0</span>];',
+      '<span class="kw">const</span> <span class="name">size</span> = <span class="name">word</span>.<span class="name">length</span>;',
+      '<span class="fn">console.log</span>(<span class="name">word</span> + <span class="str">"Lab"</span>);'
+    ],
+    java: [
+      '<span class="kw">String</span> <span class="name">word</span> = <span class="str">"Code"</span>;',
+      '<span class="kw">char</span> <span class="name">first</span> = <span class="name">word</span>.<span class="fn">charAt</span>(<span class="num">0</span>);',
+      '<span class="kw">int</span> <span class="name">size</span> = <span class="name">word</span>.<span class="fn">length</span>();',
+      '<span class="fn">System.out.println</span>(<span class="name">word</span> + <span class="str">"Lab"</span>);'
+    ],
+    cpp: [
+      '<span class="kw">std::string</span> <span class="name">word</span> = <span class="str">"Code"</span>;',
+      '<span class="kw">char</span> <span class="name">first</span> = <span class="name">word</span>[<span class="num">0</span>];',
+      '<span class="kw">auto</span> <span class="name">size</span> = <span class="name">word</span>.<span class="fn">size</span>();',
+      '<span class="fn">std::cout</span> &lt;&lt; (<span class="name">word</span> + <span class="str">"Lab"</span>);'
+    ],
     steps: [
       {"line":0,"scene":"fill","msg":"خزّن Code في word.","word":"Code","first":null,"size":null,"output":null},
       {"line":1,"scene":"select","msg":"الفهرس 0 يختار الحرف C.","word":"Code","first":"C","size":null,"output":null},
@@ -94,10 +114,30 @@ const lessons = [
     group: "تنظيم البيانات بالمفاتيح",
     subtitle: "اقرأ قيمة بمفتاحها، ثم أضف مفتاحاً وقيمة جديدين.",
     note: "اقرأ بالمفتاح، وليس برقم موقع الخلية. تحقّق من وجود المفتاح قبل القراءة، ولا تفترض أن قيمته صفر.",
-    python: ["points = {\"Ali\": 2}","ali = points[\"Ali\"]","points[\"Noor\"] = 3","print(ali)"],
-    js: ["const points = new Map([[\"Ali\", 2]]);","const ali = points.get(\"Ali\");","points.set(\"Noor\", 3);","console.log(ali);"],
-    java: ["Map&lt;String, Integer&gt; points = new HashMap&lt;&gt;(Map.of(\"Ali\", 2));","int ali = points.get(\"Ali\");","points.put(\"Noor\", 3);","System.out.println(ali);"],
-    cpp: ["std::map&lt;std::string, int&gt; points{{\"Ali\", 2}};","int ali = points.at(\"Ali\");","points.emplace(\"Noor\", 3);","std::cout &lt;&lt; ali;"],
+    python: [
+      '<span class="name">points</span> = {<span class="str">"Ali"</span>: <span class="num">2</span>}',
+      '<span class="name">ali</span> = <span class="name">points</span>[<span class="str">"Ali"</span>]',
+      '<span class="name">points</span>[<span class="str">"Noor"</span>] = <span class="num">3</span>',
+      '<span class="fn">print</span>(<span class="name">ali</span>)'
+    ],
+    js: [
+      '<span class="kw">const</span> <span class="name">points</span> = <span class="kw">new</span> <span class="kw">Map</span>([[<span class="str">"Ali"</span>, <span class="num">2</span>]]);',
+      '<span class="kw">const</span> <span class="name">ali</span> = <span class="name">points</span>.<span class="fn">get</span>(<span class="str">"Ali"</span>);',
+      '<span class="name">points</span>.<span class="fn">set</span>(<span class="str">"Noor"</span>, <span class="num">3</span>);',
+      '<span class="fn">console.log</span>(<span class="name">ali</span>);'
+    ],
+    java: [
+      '<span class="kw">Map</span>&lt;<span class="kw">String</span>, <span class="kw">Integer</span>&gt; <span class="name">points</span> = <span class="kw">new</span> <span class="kw">HashMap</span>&lt;&gt;(<span class="fn">Map.of</span>(<span class="str">"Ali"</span>, <span class="num">2</span>));',
+      '<span class="kw">int</span> <span class="name">ali</span> = <span class="name">points</span>.<span class="fn">get</span>(<span class="str">"Ali"</span>);',
+      '<span class="name">points</span>.<span class="fn">put</span>(<span class="str">"Noor"</span>, <span class="num">3</span>);',
+      '<span class="fn">System.out.println</span>(<span class="name">ali</span>);'
+    ],
+    cpp: [
+      '<span class="kw">std::map</span>&lt;<span class="kw">std::string</span>, <span class="kw">int</span>&gt; <span class="name">points</span>{{<span class="str">"Ali"</span>, <span class="num">2</span>}};',
+      '<span class="kw">int</span> <span class="name">ali</span> = <span class="name">points</span>.<span class="fn">at</span>(<span class="str">"Ali"</span>);',
+      '<span class="name">points</span>.<span class="fn">emplace</span>(<span class="str">"Noor"</span>, <span class="num">3</span>);',
+      '<span class="fn">std::cout</span> &lt;&lt; <span class="name">ali</span>;'
+    ],
     steps: [
       {"line":0,"scene":"fill","msg":"أنشئ قاموساً فيه المفتاح Ali وقيمته 2.","points":{"Ali":2},"ali":null,"output":null},
       {"line":1,"scene":"select","msg":"اقرأ قيمة Ali وخزّنها في ali.","points":{"Ali":2},"ali":2,"output":null},
