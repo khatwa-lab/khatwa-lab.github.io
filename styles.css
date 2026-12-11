@@ -3546,3 +3546,10 @@ html[dir="rtl"] .rtl-flip{
 
 
 
+
+#tpStagePane .tp-current-print{border-inline-start:3px solid var(--clay);font-weight:700}
+#tpStagePane .tp-event-code{min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
+@media (prefers-reduced-motion:no-preference){
+  #tpStagePane .tp-motion-arrive{animation:tp-value-arrive 200ms ease-out}
+  @keyframes tp-value-arrive{from{transform:translateY(.25rem);opacity:.65}to{transform:translateY(0);opacity:1}}
+}

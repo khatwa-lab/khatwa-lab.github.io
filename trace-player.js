@@ -346,9 +346,9 @@
         vars.push({
           name: v.name,
           scope: typeof v.scope === 'string' && v.scope ? v.scope : 'global',
-          before: v.before,
-          after: v.after,
-          changed: !!v.changed
+          ...(Object.hasOwn(v, 'before') ? { before: v.before } : {}),
+          ...(Object.hasOwn(v, 'after') ? { after: v.after } : {}),
+          changed: typeof v.changed === 'boolean' ? v.changed : null
         });
       }
       steps.push({
@@ -417,12 +417,13 @@
     }
 
     const vars = (cur.vars || []).map(v => {
-      const before = describeValue(v.before);
-      const after = describeValue(v.after);
+      const unknown = { kind: 'unavailable', text: '—' };
+      const before = Object.hasOwn(v, 'before') ? describeValue(v.before) : unknown;
+      const after = Object.hasOwn(v, 'after') ? describeValue(v.after) : unknown;
       return {
         name: v.name,
         scope: v.scope,
-        changed: !!v.changed,
+        changed: v.changed,
         isPending: after.kind === 'uninitialized',
         before,
         after
@@ -443,6 +444,7 @@
       fn: activeFn,
       returnValue: cur.event === 'return' ? describeValue(cur.value) : null,
       lineCode,
+      printedNow: cur.event === 'output' && typeof cur.output === 'string',
       vars,
       outputs,
       truncated: !!trace.truncated,
@@ -451,6 +453,16 @@
   }
 
   /* ---------- واجهة المتصفح ---------- */
+  function shouldAnimateStep(intent, previous, next, reducedMotion) {
+    return intent === 'advance' && next === previous + 1 && !reducedMotion;
+  }
+
+  function isScalarChange(v) {
+    const scalar = kind => ['primitive', 'null', 'undefined'].includes(kind);
+    return v.changed === true && scalar(v.after.kind) &&
+      (scalar(v.before.kind) || v.before.kind === 'uninitialized');
+  }
+
   function initBrowserUI() {
     if (typeof document === 'undefined') return null;
     const $ = id => document.getElementById(id);
@@ -855,7 +867,7 @@
       }
     }
 
-    function renderAll() {
+    function renderAll(animateStep = false) {
       const vm = buildStepViewModel(state.trace, state.stepIndex, state.source);
 
       // 1. بطاقة التشخيص (تظهر للأخطاء وتجاوز الميزانية مع إبقاء الخطوات الجزئية متاحة)
@@ -900,7 +912,7 @@
         banner.hidden = false;
         const chip = $('tpEventChip');
         const eventMeta = {
-          line: { cls: '', label: tr('▶ سطر', '▶ Line') },
+          line: { cls: '', label: vm.vars.some(isScalarChange) ? tr('↻ تغيّر القيمة', '↻ Value change') : tr('▶ سطر', '▶ Line') },
           call: { cls: 'is-call', label: tr(`↗ استدعاء ${vm.fn || ''}`, `↗ Call ${vm.fn || ''}`) },
           return: { cls: 'is-return', label: tr(`↵ إرجاع ${vm.returnValue ? vm.returnValue.text : ''}`, `↵ Return ${vm.returnValue ? vm.returnValue.text : ''}`) },
           output: { cls: '', label: tr('⎙ طباعة', '⎙ Output') },
@@ -908,7 +920,7 @@
         }[vm.event] || { cls: '', label: vm.event };
         chip.className = 'tp-event-chip ' + eventMeta.cls;
         chip.textContent = eventMeta.label;
-        $('tpEventCode').textContent = vm.lineCode || `L${vm.line}`;
+        $('tpEventCode').textContent = [`L${vm.line}`, vm.lineCode].filter(Boolean).join(' · ');
       } else {
         banner.hidden = true;
       }
@@ -948,7 +960,7 @@
       } else {
         varsGrid.innerHTML = vm.vars.map(v => {
           const stateCls = v.changed ? 'is-changed' : (v.isPending ? 'is-pending' : '');
-          const badgeText = v.changed
+          const badgeText = v.changed == null || v.after.kind === 'unavailable' ? '—' : v.changed
             ? tr('Δ تغيّر', 'Δ Changed')
             : (v.isPending ? tr('… بانتظار', '… Pending') : tr('= ثابت', '= Steady'));
           let bodyHTML = '';
@@ -956,7 +968,7 @@
             bodyHTML = `<div class="if-var-diff">` +
               `<div class="if-val-slot"><small>${esc(tr('قبل', 'Before'))}</small>${renderValueHTML(v.before)}</div>` +
               `<span class="tp-val-arrow" aria-hidden="true">→</span>` +
-              `<div class="if-val-slot"><small>${esc(tr('بعد', 'After'))}</small>${renderValueHTML(v.after)}</div>` +
+              `<div class="if-val-slot${animateStep && isScalarChange(v) ? ' tp-motion-arrive' : ''}"><small>${esc(tr('بعد', 'After'))}</small>${renderValueHTML(v.after)}</div>` +
               `</div>`;
           } else if (v.changed) {
             bodyHTML = `<div class="tp-array-wrap">` +
@@ -982,20 +994,23 @@
       if (!vm.outputs.length) {
         consoleBox.innerHTML = `<div class="tp-console-empty">${esc(tr('لا يوجد ناتج مطبوع حتى هذه الخطوة.', 'No output printed up to this step.'))}</div>`;
       } else {
-        consoleBox.innerHTML = vm.outputs.map(o =>
-          `<div class="tp-console-line"><span class="tp-console-ln">L${o.line}</span><span>${esc(o.text)}</span></div>`
-        ).join('');
+        consoleBox.innerHTML = vm.outputs.map((o, index) => {
+          const current = vm.printedNow && index === vm.outputs.length - 1;
+          const cls = current ? ' tp-current-print' + (animateStep ? ' tp-motion-arrive' : '') : '';
+          return `<div class="tp-console-line${cls}"><span class="tp-console-ln">${current ? '▸ ' : ''}L${o.line}</span><span>${esc(o.text)}</span></div>`;
+        }).join('');
       }
     }
 
-    function stepTo(nextIdx) {
+    function stepTo(nextIdx, intent) {
       if (!state.trace || !state.trace.steps.length) return;
+      const previous = state.stepIndex;
       const maxIdx = state.trace.steps.length - 1;
       state.stepIndex = Math.max(0, Math.min(maxIdx, nextIdx));
       if (state.stepIndex >= maxIdx && state.playing) {
         stopAutoPlay();
       }
-      renderAll();
+      renderAll(shouldAnimateStep(intent, previous, state.stepIndex, prefersReducedMotion()));
     }
 
     function toggleAutoPlay() {
@@ -1015,7 +1030,7 @@
           stopAutoPlay();
           return;
         }
-        stepTo(state.stepIndex + 1);
+        stepTo(state.stepIndex + 1, 'advance');
       }, state.speedMs);
     }
 
@@ -1178,7 +1193,7 @@
 
     $('tpPlayBtn').addEventListener('click', toggleAutoPlay);
     $('tpPrevBtn').addEventListener('click', () => { stopAutoPlay(); stepTo(state.stepIndex - 1); });
-    $('tpNextBtn').addEventListener('click', () => { stopAutoPlay(); stepTo(state.stepIndex + 1); });
+    $('tpNextBtn').addEventListener('click', () => { stopAutoPlay(); stepTo(state.stepIndex + 1, 'advance'); });
     $('tpRestartBtn').addEventListener('click', () => { stopAutoPlay(); stepTo(0); });
 
     $('tpStepSlider').addEventListener('input', e => {
@@ -1251,7 +1266,9 @@
     highlightJavaScriptLine,
     describeValue,
     normalizeWorkerResponse,
-    buildStepViewModel
+    buildStepViewModel,
+    shouldAnimateStep,
+    isScalarChange
   };
 
   if (isNode) {
