@@ -89,6 +89,11 @@
       .replace(/'/g, '&#39;');
   }
 
+  /* أيقونات Lucide مضمّنة في index.html (رموز lc-*)؛ الاسم يأتي من الكود فقط وليس من بيانات المستخدم */
+  function ico(name, flip) {
+    return '<svg class="ui-ico' + (flip ? ' rtl-flip' : '') + '" aria-hidden="true"><use href="#lc-' + name + '"/></svg>';
+  }
+
   const JS_KW = new Set([
     'const', 'let', 'var', 'function', 'return', 'if', 'else', 'for', 'of', 'in',
     'while', 'do', 'break', 'continue', 'switch', 'case', 'default', 'try', 'catch',
@@ -520,7 +525,7 @@
       const txt = $('tpEngineText');
       if (!badge || !mark || !txt) return;
       badge.className = 'tp-engine-badge' + (kind ? ' is-' + kind : '');
-      mark.textContent = kind === 'ready' ? '✓' : (kind === 'loading' ? '◌' : (kind === 'error' ? '!' : '●'));
+      mark.innerHTML = ico(kind === 'ready' ? 'check' : (kind === 'loading' ? 'loader-circle' : (kind === 'error' ? 'circle-alert' : 'circle')));
       txt.textContent = tr(arText, enText);
     }
 
@@ -745,7 +750,7 @@
       if ($('tpTitle')) $('tpTitle').textContent = tr('محاكي الكود التفاعلي (JavaScript)', 'Interactive Code Simulator (JavaScript)');
       if ($('tpStartersLabel')) $('tpStartersLabel').textContent = tr('أمثلة البدء (JavaScript):', 'Starter examples (JavaScript):');
       if ($('tpStarterPills')) $('tpStarterPills').setAttribute('aria-label', tr('أمثلة بدء JavaScript', 'JavaScript starter examples'));
-      if ($('tpRunBtn')) $('tpRunBtn').textContent = tr('▶ شغّل', '▶ Run');
+      if ($('tpRunBtn')) $('tpRunBtn').innerHTML = ico('play') + ' ' + esc(tr('شغّل', 'Run'));
       if ($('tpResetExampleBtn')) $('tpResetExampleBtn').textContent = tr('إعادة المثال', 'Reset example');
       if ($('tpClearBtn')) $('tpClearBtn').textContent = tr('مسح', 'Clear');
       if ($('tpCodeCardTitle')) $('tpCodeCardTitle').textContent = tr('محرّر كود JavaScript', 'JavaScript Code Editor');
@@ -753,9 +758,9 @@
       if ($('tpLinesPanel')) $('tpLinesPanel').setAttribute('aria-label', tr('تتبّع أسطر الكود', 'Code line execution tracker'));
       if ($('tpStageTitle')) $('tpStageTitle').textContent = tr('مشهد الخطوة والمتغيرات', 'Step Stage & Variables');
       if ($('tpControls')) $('tpControls').setAttribute('aria-label', tr('أدوات تشغيل الخطوات', 'Step playback controls'));
-      if ($('tpPrevBtn')) $('tpPrevBtn').textContent = tr('السابقة', 'Previous');
-      if ($('tpNextBtn')) $('tpNextBtn').textContent = tr('التالية', 'Next');
-      if ($('tpRestartBtn')) $('tpRestartBtn').textContent = tr('↺ إعادة', '↺ Reset');
+      if ($('tpPrevBtn')) $('tpPrevBtn').innerHTML = ico('step-back', true) + ' ' + esc(tr('السابقة', 'Previous'));
+      if ($('tpNextBtn')) $('tpNextBtn').innerHTML = esc(tr('التالية', 'Next')) + ' ' + ico('step-forward', true);
+      if ($('tpRestartBtn')) $('tpRestartBtn').innerHTML = ico('rotate-ccw') + ' ' + esc(tr('إعادة', 'Reset'));
       if ($('tpSliderLabel')) $('tpSliderLabel').textContent = tr('شريط التنقّل بين الخطوات', 'Step scrubber');
       if ($('tpSpeedGroup')) $('tpSpeedGroup').setAttribute('aria-label', tr('سرعة التشغيل', 'Playback speed'));
       if ($('tpVarsLabel')) $('tpVarsLabel').textContent = tr('المتغيرات في هذه الخطوة', 'Variables at this step');
@@ -768,9 +773,9 @@
     function updatePlayButtonLabel() {
       const btn = $('tpPlayBtn');
       if (!btn) return;
-      btn.textContent = state.playing
-        ? tr('⏸ إيقاف مؤقت', '⏸ Pause')
-        : tr('▶ تشغيل تلقائي', '▶ Auto play');
+      btn.innerHTML = state.playing
+        ? ico('pause') + ' ' + esc(tr('إيقاف مؤقت', 'Pause'))
+        : ico('play') + ' ' + esc(tr('تشغيل تلقائي', 'Auto play'));
       btn.setAttribute('aria-pressed', String(state.playing));
     }
 
@@ -853,7 +858,7 @@
       if (activeBadge) {
         if (vm.hasSteps) {
           activeBadge.hidden = false;
-          activeBadge.textContent = tr(`▶ السطر ${vm.line}`, `▶ Line ${vm.line}`);
+          activeBadge.innerHTML = ico('play') + ' ' + esc(tr(`السطر ${vm.line}`, `Line ${vm.line}`));
         } else {
           activeBadge.hidden = true;
         }
@@ -912,14 +917,14 @@
         banner.hidden = false;
         const chip = $('tpEventChip');
         const eventMeta = {
-          line: { cls: '', label: vm.vars.some(isScalarChange) ? tr('↻ تغيّر القيمة', '↻ Value change') : tr('▶ سطر', '▶ Line') },
-          call: { cls: 'is-call', label: tr(`↗ استدعاء ${vm.fn || ''}`, `↗ Call ${vm.fn || ''}`) },
-          return: { cls: 'is-return', label: tr(`↵ إرجاع ${vm.returnValue ? vm.returnValue.text : ''}`, `↵ Return ${vm.returnValue ? vm.returnValue.text : ''}`) },
-          output: { cls: '', label: tr('⎙ طباعة', '⎙ Output') },
-          error: { cls: 'is-error', label: tr('! خطأ تشغيل', '! Runtime error') }
+          line: { cls: '', icon: vm.vars.some(isScalarChange) ? 'refresh-cw' : 'play', label: vm.vars.some(isScalarChange) ? tr('تغيّر القيمة', 'Value change') : tr('سطر', 'Line') },
+          call: { cls: 'is-call', icon: 'arrow-up-right', label: tr(`استدعاء ${vm.fn || ''}`, `Call ${vm.fn || ''}`) },
+          return: { cls: 'is-return', icon: 'corner-down-left', label: tr(`إرجاع ${vm.returnValue ? vm.returnValue.text : ''}`, `Return ${vm.returnValue ? vm.returnValue.text : ''}`) },
+          output: { cls: '', icon: 'printer', label: tr('طباعة', 'Output') },
+          error: { cls: 'is-error', icon: 'circle-alert', label: tr('خطأ تشغيل', 'Runtime error') }
         }[vm.event] || { cls: '', label: vm.event };
         chip.className = 'tp-event-chip ' + eventMeta.cls;
-        chip.textContent = eventMeta.label;
+        chip.innerHTML = (eventMeta.icon ? ico(eventMeta.icon) + ' ' : '') + esc(eventMeta.label);
         $('tpEventCode').textContent = [`L${vm.line}`, vm.lineCode].filter(Boolean).join(' · ');
       } else {
         banner.hidden = true;
@@ -1263,6 +1268,7 @@
     UI_TIMEOUT_MS,
     STARTER_EXAMPLES,
     esc,
+    ico,
     highlightJavaScriptLine,
     describeValue,
     normalizeWorkerResponse,

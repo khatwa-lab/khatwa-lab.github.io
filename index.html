@@ -25,7 +25,7 @@
   <title>خُطوة | مختبر أساسيات البرمجة</title>
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body><svg id="lucideSprite" xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="lc-arrow-up-right" viewBox="0 0 24 24"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></symbol><symbol id="lc-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol><symbol id="lc-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></symbol><symbol id="lc-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /></symbol><symbol id="lc-corner-down-left" viewBox="0 0 24 24"><path d="M20 4v7a4 4 0 0 1-4 4H4" /><path d="m9 10-5 5 5 5" /></symbol><symbol id="lc-loader-circle" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></symbol><symbol id="lc-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></symbol><symbol id="lc-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol><symbol id="lc-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /><rect x="6" y="14" width="12" height="8" rx="1" /></symbol><symbol id="lc-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></symbol><symbol id="lc-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></symbol><symbol id="lc-step-back" viewBox="0 0 24 24"><path d="M13.971 4.285A2 2 0 0 1 17 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z" /><path d="M21 20V4" /></symbol><symbol id="lc-step-forward" viewBox="0 0 24 24"><path d="M10.029 4.285A2 2 0 0 0 7 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z" /><path d="M3 4v16" /></symbol></svg>
   <div class="custom-bg-layer" id="customBgLayer" aria-hidden="true"></div>
   <div class="app-shell">
     <header class="topbar">
@@ -580,7 +580,7 @@
           <div class="exec-starters-row">
             <div class="flow-lesson-pills exec-starter-pills" id="tpStarterPills" role="group" aria-label="أمثلة بدء JavaScript"></div>
             <div class="exec-utility-btns">
-              <button class="btn btn-play mini-btn" id="tpRunBtn" type="button">▶ شغّل</button>
+              <button class="btn btn-play mini-btn" id="tpRunBtn" type="button"><svg class="ui-ico" aria-hidden="true"><use href="#lc-play"/></svg> شغّل</button>
               <button class="btn btn-soft mini-btn" id="tpResetExampleBtn" type="button">إعادة المثال</button>
               <button class="btn btn-soft mini-btn" id="tpClearBtn" type="button">مسح</button>
             </div>
@@ -644,10 +644,10 @@
 
           <div class="tp-controls" id="tpControls" role="region" aria-label="أدوات تشغيل الخطوات">
             <div class="tp-transport-row">
-              <button class="btn btn-play mini-btn" id="tpPlayBtn" type="button" disabled>▶ تشغيل تلقائي</button>
-              <button class="btn btn-soft mini-btn" id="tpPrevBtn" type="button" disabled>السابقة</button>
-              <button class="btn btn-soft mini-btn" id="tpNextBtn" type="button" disabled>التالية</button>
-              <button class="btn btn-soft mini-btn" id="tpRestartBtn" type="button" disabled>↺ إعادة</button>
+              <button class="btn btn-play mini-btn" id="tpPlayBtn" type="button" disabled><svg class="ui-ico" aria-hidden="true"><use href="#lc-play"/></svg> تشغيل تلقائي</button>
+              <button class="btn btn-soft mini-btn" id="tpPrevBtn" type="button" disabled><svg class="ui-ico rtl-flip" aria-hidden="true"><use href="#lc-step-back"/></svg> السابقة</button>
+              <button class="btn btn-soft mini-btn" id="tpNextBtn" type="button" disabled>التالية <svg class="ui-ico rtl-flip" aria-hidden="true"><use href="#lc-step-forward"/></svg></button>
+              <button class="btn btn-soft mini-btn" id="tpRestartBtn" type="button" disabled><svg class="ui-ico" aria-hidden="true"><use href="#lc-rotate-ccw"/></svg> إعادة</button>
             </div>
             <div class="tp-scrubber-row">
               <label class="exec-sr-only" for="tpStepSlider" id="tpSliderLabel">شريط التنقّل بين الخطوات</label>
