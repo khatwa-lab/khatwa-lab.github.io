@@ -1085,7 +1085,6 @@ body.is-playing .flow-arrow,body.is-playing .motion-line:after,body.is-playing .
   .mode-pill{padding:1px 5px;font-size:12px}
   #navFlowBtn .mode-pill{display:none}
   #navPathBtn{grid-column:1/-1}
-  .path-hero{padding:16px}
   .path-hero-copy h1{font-size:21px}
   .path-hero-cta,.path-cta-btn{width:100%}
   .path-unit-head{padding:14px 15px}
@@ -1453,7 +1452,7 @@ body.is-playing .flow-arrow,body.is-playing .motion-line:after,body.is-playing .
 }
 .exec-code-card,
 .exec-chart-card{
-  padding:16px;
+  padding:var(--card-inset);
   min-width:0;
   display:flex;
   flex-direction:column;
@@ -1906,7 +1905,6 @@ body.is-playing .flow-arrow,body.is-playing .motion-line:after,body.is-playing .
 @media(max-width:600px){
   .exec-head{padding:14px}
   .exec-head-copy h2{font-size:20px}
-  .exec-code-card,.exec-chart-card{padding:12px}
   .exec-coverage-banner,.exec-scope-card,.exec-diag-card{padding:12px}
   .exec-scope-list{grid-template-columns:1fr}
   .exec-cov-actions,.exec-cov-actions .btn{width:100%}
@@ -2204,7 +2202,20 @@ html.i18n-pending body{visibility:hidden;animation:i18n-reveal 0s 2.5s forwards}
 
 .app-shell{
   --ui-radius:14px;
-  --ui-inset:clamp(14px,3vw,24px);
+  --space-1:4px;
+  --space-2:8px;
+  --space-3:12px;
+  --space-4:16px;
+  --space-6:24px;
+  --ui-inset:var(--space-6);
+  --card-inset:var(--space-4);
+  --detail-inset:calc((var(--space-2) + var(--space-3)) / 2) var(--space-3);
+}
+@media(max-width:600px){
+  .app-shell{
+    --ui-inset:var(--space-4);
+    --card-inset:var(--space-3);
+  }
 }
 .topbar{border-color:var(--line2)}
 .brand-icon{border-radius:11px}
@@ -2261,7 +2272,6 @@ html.i18n-pending body{visibility:hidden;animation:i18n-reveal 0s 2.5s forwards}
 
 .path-hero{
   border-color:var(--line2);
-  padding:clamp(18px,4vw,24px);
 }
 .path-hero-copy h1{font-size:clamp(23px,5vw,28px);line-height:1.35}
 .path-hero-copy p{font-size:15px;line-height:1.7}
@@ -2448,7 +2458,7 @@ html.i18n-pending body{visibility:hidden;animation:i18n-reveal 0s 2.5s forwards}
   grid-template-columns:minmax(0,1fr);
   gap:7px;
   min-width:0;
-  padding:9px 10px;
+  padding:var(--detail-inset);
   border:2px solid var(--line2);
   border-radius:8px;
   background:var(--card);
@@ -2984,7 +2994,7 @@ html.i18n-pending body{visibility:hidden;animation:i18n-reveal 0s 2.5s forwards}
   display:grid;
   grid-template-columns:minmax(0,1fr);
   gap:12px;
-  padding:14px;
+  padding:var(--card-inset);
   min-width:0;
 }
 .tp-editor-shell{
@@ -3184,7 +3194,7 @@ html.i18n-pending body{visibility:hidden;animation:i18n-reveal 0s 2.5s forwards}
   flex-wrap:wrap;
   align-items:center;
   gap:8px;
-  padding:8px 10px;
+  padding:var(--detail-inset);
   border-radius:8px;
   border:1.5px solid var(--line2);
   background:var(--sunk);
@@ -3342,7 +3352,7 @@ html.i18n-pending body{visibility:hidden;animation:i18n-reveal 0s 2.5s forwards}
   font-weight:600;
 }
 .tp-console-box{
-  padding:10px 12px;
+  padding:var(--detail-inset);
   border-radius:8px;
   border:1.5px solid var(--line2);
   background:var(--code-bg, var(--sunk));
@@ -3382,8 +3392,6 @@ html.i18n-pending body{visibility:hidden;animation:i18n-reveal 0s 2.5s forwards}
   .tp-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:420px){
-  .tp-code-card,
-  .tp-stage-card{padding:10px}
   .tp-editor-shell{grid-template-columns:30px minmax(0,1fr)}
   .tp-gutter{padding:8px 4px;font-size:12px}
   .tp-highlight-layer,
