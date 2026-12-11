@@ -106,13 +106,62 @@ function getSteps(){
   }
   if(current.id==='debug'){const f=labState.fixed;const m={expect:T2('قبل التشغيل: ما الناتج الذي نتوقعه؟ مجموع 4 و9 و2 يساوي 15.','Before running: what output do we expect? 4 + 9 + 2 is 15.'),run:f?T2('شغّلنا الكود فظهر 15، وهو يطابق المتوقع.','We ran the code and got 15, which matches what we expected.'):T2('شغّلنا الكود فظهر 2 بدل 15. هذا الفرق بين المتوقع والفعلي هو الخلل.','We ran the code and got 2 instead of 15. That gap between expected and actual is the bug.'),trace:f?T2('تتبّع total بعد كل دورة: 4 ثم 13 ثم 15. كل سعر يُضاف إلى ما سبق.','Trace total after each pass: 4, then 13, then 15. Each price is added to what came before.'):T2('تتبّع total بعد كل دورة: 4 ثم 9 ثم 2. القيمة تُستبدل بدل أن تتراكم.','Trace total after each pass: 4, then 9, then 2. The value is replaced instead of accumulating.'),fix:f?T2('الإصلاح: العامل += يضيف إلى total بدل أن يستبدله. أعدنا الاختبار فطابق الناتج 15 المتوقع.','The fix: += adds to total instead of replacing it. We re-tested and the output 15 matches.'):T2('السطر المشتبه به: العامل = يستبدل القيمة. فعّل الإصلاح من أسفل المشهد ثم أعد التشغيل.','Suspect line: the = operator replaces the value. Turn on the fix below the scene, then run again.')};return current.steps.map(s=>({...s,msg:m[s.scene]}));}
   if(current.id==='io')return current.steps.map(s=>s.scene==='receive'?{...s,msg:`أُدخل الاسم ⁦${userName}⁩، فيُحفظ داخل المتغير name.`}:s);
-  if(current.id==='if')return current.steps.map(s=>s.scene==='check'?{...s,msg:`يفحص البرنامج: هل الدرجة ⁦${grade}⁩ تساوي 50 أو أكثر؟`}:s.scene==='route'?{...s,msg:grade>=50?'الشرط صحيح، فيعمل مسار if ويظهر Pass.':'الشرط غير صحيح، فيعمل مسار else ويظهر Try again.'}:s);
+  if(current.id==='if'){
+    const truth=grade>=50,cmpText=boolText(truth),routeLine=truth?2:4,outText=truth?'Pass':'Try again';
+    return current.steps.map(s=>{
+      if(s.scene==='grade'){
+        return {
+          ...s,
+          lines:{python:0,js:0,java:0,cpp:0},
+          msg:`تُحفظ الدرجة \u2066${grade}\u2069 في المتغير grade (قبل: —، بعد: ${grade}).`,
+          vars:[
+            {id:'grade',name:'grade',before:'—',after:String(grade),changed:true,pending:false,tone:''},
+            {id:'cond',name:'grade >= 50',before:'—',after:'—',changed:false,pending:true,tone:''}
+          ],
+          comparison:{evaluated:false,expr:`${grade} >= 50`,result:null,text:'—'},
+          branch:'pending',
+          output:null
+        };
+      }
+      if(s.scene==='check'){
+        return {
+          ...s,
+          lines:{python:1,js:1,java:1,cpp:1},
+          msg:`يفحص الشرط \u2066${grade} >= 50\u2069 فتكون النتيجة ${cmpText}، ولم يُطبع ناتج بعد.`,
+          vars:[
+            {id:'grade',name:'grade',before:String(grade),after:String(grade),changed:false,pending:false,tone:''},
+            {id:'cond',name:'grade >= 50',before:'—',after:cmpText,changed:true,pending:false,tone:truth?'true':'false'}
+          ],
+          comparison:{evaluated:true,expr:`${grade} >= 50`,result:truth,text:cmpText},
+          branch:'pending',
+          output:null
+        };
+      }
+      return {
+        ...s,
+        lines:{python:routeLine,js:routeLine,java:routeLine,cpp:routeLine},
+        msg:truth?'الشرط صحيح، فيُنفَّذ فرع if وحده ويُطبع الناتج Pass.':'الشرط غير صحيح، فيُنفَّذ فرع else وحده ويُطبع الناتج Try again.',
+        vars:[
+          {id:'grade',name:'grade',before:String(grade),after:String(grade),changed:false,pending:false,tone:''},
+          {id:'cond',name:'grade >= 50',before:cmpText,after:cmpText,changed:false,pending:false,tone:truth?'true':'false'}
+        ],
+        comparison:{evaluated:true,expr:`${grade} >= 50`,result:truth,text:cmpText},
+        branch:truth?'if':'else',
+        output:outText
+      };
+    });
+  }
   if(current.id==='function'){const n=labState.functionInput;const m={call:`يستدعي البرنامج الدالة ويرسل إليها العدد ${n} بوصفه مدخلاً.`,process:`داخل الدالة، يُضرب العدد ${n} في 2.`,return:`تُرجع الدالة النتيجة ${n*2} إلى المتغير answer.`};return current.steps.map(s=>({...s,msg:m[s.scene]}));}
   if(current.id==='list'){const idx=labState.listIndex,v=labState.listValues;const m={fill:`تُوضع أربع قيم داخل قائمة اسمها scores: ⁦${v.join(', ')}⁩.`,select:`ينتقل المؤشر إلى الفهرس ${idx}، وهو العنصر ${ORD[idx]}.`,read:`يقرأ البرنامج القيمة المحددة: ${v[idx]}.`};return current.steps.map(s=>({...s,msg:m[s.scene]}));}
   return current.steps;
 }
 const $ = id => document.getElementById(id);
 const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function resolveActiveLine(step){
+  if(step&&step.lines&&typeof step.lines[language]==='number')return step.lines[language];
+  const isFalseRoute=step.scene==='route'&&grade<50;
+  return language!=='python'?(step.jsLine??(isFalseRoute?step.jsLineFalse:step.line)):(isFalseRoute?(step.pythonLineFalse??step.line):step.line);
+}
 
 function renderNav(){
   $('lessonNav').innerHTML = lessons.map((l,i)=>`<button class="lesson-link ${l.id===current.id?'active':''}" data-lesson="${l.id}" type="button"><span class="lesson-number">${String(i+1).padStart(2,'0')}</span><span>${l.title}</span></button>`).join('');
@@ -151,25 +200,36 @@ function refreshLessonInputs(){
   render();
 }
 function selectLesson(id){const found=lessons.find(item=>item.id===id);if(!found)return;stopPlayback();current=found;stepIndex=0;renderNav();render();document.dispatchEvent(new CustomEvent('khatwa:lesson-change',{detail:{kind:'code',id:current.id}}));}
-function setLanguage(next){language=next;document.querySelectorAll('.lang').forEach(button=>button.classList.toggle('active',button.dataset.lang===language));render()}
+function setLanguage(next){language=next;document.querySelectorAll('.lang').forEach(button=>{const on=button.dataset.lang===language;button.classList.toggle('active',on);button.setAttribute('aria-pressed',String(on));});render()}
 function render(){
   const steps=getSteps();if(stepIndex>=steps.length)stepIndex=steps.length-1;const step=steps[stepIndex];$('lessonGroup').textContent=current.group;$('lessonTitle').textContent=current.title;$('lessonSub').textContent=current.subtitle;$('conceptNote').innerHTML=current.note;
   $('filename').textContent={python:'lesson.py',js:'lesson.js',java:'Lesson.java',cpp:'lesson.cpp'}[language];
-  const isFalseRoute=step.scene==='route'&&grade<50;const activeLine=language!=='python'?(step.jsLine??(isFalseRoute?step.jsLineFalse:step.line)):(isFalseRoute?(step.pythonLineFalse??step.line):step.line);
-  const values={...labState,list0:labState.listValues[0],list1:labState.listValues[1],list2:labState.listValues[2],list3:labState.listValues[3],loopEndPython:labState.loopLimit+1,fixOp:labState.fixed?'+=':'='};const code=current[language].map(line=>line.replace('data-grade>82',`data-grade>${grade}`).replace(/data-value="([A-Za-z0-9]+)">[^<]*/g,(_,key)=>`data-value="${key}">${values[key]}`)).map((line,index)=>`<div class="code-line ${activeLine===index?'current':''}"><span class="line-number">${index+1}</span>${line}</div>`).join('');$('codeContent').innerHTML=code;
+  document.querySelectorAll('.lang').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.lang===language)));
+  const activeLine=resolveActiveLine(step);
+  const values={...labState,list0:labState.listValues[0],list1:labState.listValues[1],list2:labState.listValues[2],list3:labState.listValues[3],loopEndPython:labState.loopLimit+1,fixOp:labState.fixed?'+=':'='};
+  const renderedLines=current[language].map(line=>line.replace('data-grade>82',`data-grade>${grade}`).replace(/data-value="([A-Za-z0-9]+)">[^<]*/g,(_,key)=>`data-value="${key}">${values[key]}`));
+  const isIfLesson=current.id==='if';
+  const code=renderedLines.map((line,index)=>`<div class="code-line ${activeLine===index?'current':''}">${isIfLesson?`<span class="line-marker" aria-hidden="true">${activeLine===index?'▶':''}</span>`:''}<span class="line-number">${index+1}</span>${line}</div>`).join('');
+  $('codeContent').innerHTML=code;
   $('progressText').textContent=`${String(lessons.indexOf(current)+1).padStart(2,'0')} / ${String(lessons.length).padStart(2,'0')}`; $('progressBar').style.width=`${(lessons.indexOf(current)+1)/lessons.length*100}%`;
   $('stepExplanation').textContent=step.msg;$('stepCounter').textContent=`الخطوة ${stepIndex+1} من ${steps.length}`;$('stepTrack').innerHTML=steps.map((_,i)=>`<i class="step-pip ${i<stepIndex?'done':''} ${i===stepIndex?'current':''}"></i>`).join('');
   const sourceRow=$('codeContent').querySelector('.current');
   if(sourceRow)sourceRow.setAttribute('aria-current','step');
-  $('activeSourceLine').textContent=sourceRow?T2(`السطر ${activeLine+1}`,`Line ${activeLine+1}`):'';
-  $('runState').textContent=timer?'قيد التشغيل':stepIndex===steps.length-1?'اكتمل المثال':'جاهز';$('runState').classList.toggle('running',!!timer);document.body.classList.toggle('is-playing',!!timer);document.body.style.setProperty('--step-speed',`${$('speed').value}ms`);renderScene(step);
+  $('activeSourceLine').textContent=sourceRow?(isIfLesson?T2(`▶ السطر ${activeLine+1}`,`▶ Line ${activeLine+1}`):T2(`السطر ${activeLine+1}`,`Line ${activeLine+1}`)):'';
+  const isPaused=!timer&&stepIndex>0&&stepIndex<steps.length-1;
+  $('runState').textContent=timer?'قيد التشغيل':stepIndex===steps.length-1?'اكتمل المثال':isPaused?T2('متوقف مؤقتاً','Paused'):'جاهز';$('runState').classList.toggle('running',!!timer);document.body.classList.toggle('is-playing',!!timer);document.body.style.setProperty('--step-speed',`${$('speed').value}ms`);
+  const visualCard=$('stage')?.closest('.visual-card');
+  if(visualCard)visualCard.classList.toggle('is-if-trace',isIfLesson);
+  const workspace=$('lessonWorkspace');
+  if(workspace)workspace.classList.toggle('is-if-trace',isIfLesson);
+  renderScene(step,activeLine,renderedLines[activeLine]||'');
   if($('promptText'))$('promptText').textContent=flowDescription();
   document.dispatchEvent(new CustomEvent('khatwa:inputs-change',{detail:{lessonId:current.id}}));
 }
 function node(label,value,accent=''){return `<div class="node ${accent}"><span class="node-label">${label}</span><strong>${value}</strong></div>`}
 function arrow(active=true){return `<span class="flow-arrow ${active?'active':''}">›</span>`}
 function terminal(lines,label='OUTPUT'){return `<div class="terminal"><div class="terminal-label"><span>${label}</span><span aria-hidden="true">● ● ●</span></div><span class="terminal-output">${lines}</span></div>`}
-function renderScene(step){
+function renderScene(step,activeLine=0,activeLineHtml=''){
   let inside='';const i=stepIndex;
   if(current.id==='io'){
     const prompt=i===0?'<span class="cursor"></span>':esc(userName);
@@ -181,7 +241,49 @@ function renderScene(step){
   } else if(current.id==='operators'){
     inside=`<div class="scene-content"><div class="scene-caption">VALUES → OPERATION → RESULT</div><div class="operator-equation"><div class="operand ${i>=1?'moving':''}">${labState.operandA}</div><span class="operator">+</span><div class="operand ${i>=1?'moving':''}">${labState.operandB}</div>${arrow(i>=1)}${i>=1?`<div class="result-orb">${labState.operandA+labState.operandB}</div>`:''}</div>${i>=2?`<span class="compare-badge">${labState.operandA+labState.operandB} &gt; ${labState.threshold}&nbsp;&nbsp; → &nbsp;&nbsp; ${boolText(labState.operandA+labState.operandB>labState.threshold)}</span>`:''}<div class="decision-controls operator-controls"><label for="operandA">العدد الأول</label><input id="operandA" type="number" min="0" max="99" value="${labState.operandA}"><label for="operandB">الثاني</label><input id="operandB" type="number" min="0" max="99" value="${labState.operandB}"><label for="threshold">المقارنة</label><input id="threshold" type="number" min="0" max="99" value="${labState.threshold}"></div><div class="scene-note">التعبير يحوّل قيمتين إلى نتيجة جديدة</div></div>`;
   } else if(current.id==='if'){
-    const truth=grade>=50, chosen=i>=2;inside=`<div class="scene-content"><div class="scene-caption">ONE CONDITION · TWO POSSIBLE ROUTES</div><div class="decision-wrap"><div class="decision-gate">grade (${grade}) ≥ 50 ?</div><div class="decision-routes ${chosen?'animate':''}"><div class="route ${chosen&&truth?'active':''}"><span class="route-particle"></span><label>TRUE · IF</label>نجاح</div><div class="route ${chosen&&!truth?'active false-route':''}"><span class="route-particle"></span><label>FALSE · ELSE</label>محاولة أخرى</div></div><div class="decision-controls"><label for="gradeInput">غيّر الدرجة</label><input id="gradeInput" type="range" min="0" max="100" value="${grade}"><strong>${grade}</strong></div></div>${chosen?terminal(truth?'> Pass':'> Try again'):''}</div>`;
+    const truth=grade>=50,chosen=step.branch==='if'||step.branch==='else',cmp=step.comparison||{evaluated:false,expr:`${grade} >= 50`,result:null,text:'—'},vars=step.vars||[];
+    const dirArrow=isEn()?'→':'←';
+    const varsHtml=vars.map(v=>{
+      const stateCls=v.changed?'is-changed':v.pending?'is-pending':'is-steady';
+      const badgeText=v.changed?`● ${T2('تغيّر','Changed')}`:v.pending?`… ${T2('لم يُفحص','Pending')}`:`— ${T2('ثابت','Unchanged')}`;
+      const toneCls=v.tone==='true'?'is-true':v.tone==='false'?'is-false':'';
+      const toneMark=v.tone==='true'?'✓ ':v.tone==='false'?'✗ ':'';
+      const body=v.changed
+        ? `<div class="if-var-diff"><span class="if-val-slot"><small>${T2('قبل','Before')}</small><b dir="ltr">${esc(v.before)}</b></span><span class="if-diff-arrow" aria-hidden="true">${dirArrow}</span><span class="if-val-slot is-after ${toneCls}"><small>${T2('بعد','After')}</small><b dir="ltr">${toneMark}${esc(v.after)}</b></span></div>`
+        : `<div class="if-var-steady"><span class="if-val-slot ${toneCls}"><small>${v.pending?T2('القيمة','Value'):T2('القيمة الحالية','Current')}</small><b dir="ltr">${toneMark}${esc(v.after)}</b></span></div>`;
+      return `<div class="if-var-card ${stateCls}" data-var="${v.id}"><div class="if-var-head"><span class="if-var-name" dir="ltr">${esc(v.name)}</span><span class="if-state-badge ${stateCls}">${badgeText}</span></div><div class="if-var-body">${body}</div></div>`;
+    }).join('');
+    const gateStatus=cmp.evaluated
+      ? `<span class="if-gate-result ${cmp.result?'is-true':'is-false'}">${cmp.result?`✓ ${T2('صحيح','True')}`:`✗ ${T2('خطأ','False')}`} <span dir="ltr">(${esc(cmp.text)})</span></span>`
+      : `<span class="if-gate-result is-pending">… ${T2('لم يُفحص بعد','Not checked yet')}</span>`;
+    const ifRouteState=chosen?(truth?'is-executed':'is-skipped'):'is-pending';
+    const elseRouteState=chosen?(!truth?'is-executed':'is-skipped'):'is-pending';
+    const ifBadge=chosen?(truth?`✓ ${T2('نُفِّذ','Executed')}`:`— ${T2('لم يُنفَّذ','Skipped')}`):`… ${T2('بانتظار','Waiting')}`;
+    const elseBadge=chosen?(!truth?`✓ ${T2('نُفِّذ','Executed')}`:`— ${T2('لم يُنفَّذ','Skipped')}`):`… ${T2('بانتظار','Waiting')}`;
+    const hasOut=step.output!==null&&step.output!==undefined;
+    const termBadge=hasOut?`✓ ${T2('طُبع الآن','Printed')}`:`— ${T2('لا ناتج بعد','No output yet')}`;
+    const termBody=hasOut
+      ? `<span class="if-term-value">&gt; ${esc(step.output)}</span>`
+      : `<span class="if-term-placeholder">${T2('— لا يظهر الناتج قبل سطر الطباعة','— No output before the print line')}</span>`;
+    inside=`<div class="scene-content if-trace-scene">
+      <div class="if-exec-bar" aria-label="${T2('السطر المنفَّذ حالياً','Currently executed line')}">
+        <div class="if-exec-meta"><span class="if-section-tag"><span aria-hidden="true">▶</span> ${T2('السطر المنفَّذ','Executed line')}</span><span class="if-line-pill">${T2(`السطر ${activeLine+1}`,`Line ${activeLine+1}`)}</span></div>
+        <div class="if-exec-code" dir="ltr">${activeLineHtml.trim()}</div>
+      </div>
+      <div class="if-state-grid" aria-label="${T2('المتغيّرات والمقارنة','Variables and comparison')}">${varsHtml}</div>
+      <div class="decision-wrap if-decision-wrap">
+        <div class="decision-gate if-decision-gate"><span class="if-gate-expr" dir="ltr">${esc(cmp.expr)}</span>${gateStatus}</div>
+        <div class="decision-routes if-decision-routes">
+          <div class="route if-route ${ifRouteState} ${chosen&&truth?'active':''}"><div class="if-route-head"><label>if · ${boolText(true)}</label><span class="if-route-status">${ifBadge}</span></div><span class="if-route-action" dir="ltr">"Pass"</span><small class="if-route-note">${T2('نجاح','Pass')}</small></div>
+          <div class="route if-route ${elseRouteState} ${chosen&&!truth?'active false-route':''}"><div class="if-route-head"><label>else · ${boolText(false)}</label><span class="if-route-status">${elseBadge}</span></div><span class="if-route-action" dir="ltr">"Try again"</span><small class="if-route-note">${T2('محاولة أخرى','Try again')}</small></div>
+        </div>
+      </div>
+      <div class="terminal if-terminal ${hasOut?'is-printed':'is-empty'}"><div class="terminal-label"><span>${T2('الناتج','OUTPUT')}</span><span class="if-out-badge ${hasOut?'is-printed':'is-empty'}">${termBadge}</span></div><span class="terminal-output">${termBody}</span></div>
+      <div class="decision-controls if-grade-controls">
+        <div class="if-grade-slider-row"><label for="gradeInput">${T2('غيّر الدرجة','Change the grade')}</label><input id="gradeInput" type="range" min="0" max="100" value="${grade}"><strong>${grade}</strong></div>
+        <div class="if-grade-presets" role="group" aria-label="${T2('درجات سريعة للتجربة','Quick grade values')}"><button type="button" class="mini-btn if-grade-preset ${grade===49?'is-active':''}" data-grade-preset="49" aria-pressed="${grade===49}">49</button><button type="button" class="mini-btn if-grade-preset ${grade===50?'is-active':''}" data-grade-preset="50" aria-pressed="${grade===50}">50</button><button type="button" class="mini-btn if-grade-preset ${grade===82?'is-active':''}" data-grade-preset="82" aria-pressed="${grade===82}">82</button></div>
+      </div>
+    </div>`;
   } else if(current.id==='for'){
     const val=step.i||0, complete=step.scene==='end';const left=val?7+((val-1)/Math.max(1,labState.loopLimit-1))*86:7;
     inside=`<div class="scene-content"><div class="scene-caption">LOOP ITERATIONS · RANGE 1 TO ${labState.loopLimit}</div><div class="loop-visual"><div class="loop-label">FOR EACH VALUE OF i</div><div class="loop-track"><span class="loop-trail"></span><span class="loop-cursor" style="left:${complete?94:left}%"></span>${Array.from({length:labState.loopLimit},(_,idx)=>idx+1).map(n=>`<div class="loop-stop ${val===n?'current':''} ${val>n||complete?'visited':''}">${n}</div>`).join('')}</div><div class="loop-stats"><span class="stat-pill">current i <b>${val||'—'}</b></span><span class="stat-pill">repetitions <b>${val||0} / ${labState.loopLimit}</b></span></div>${terminal((val||complete)?Array.from({length:complete?labState.loopLimit:Math.min(val,labState.loopLimit)},(_,n)=>n+1).join('\n&gt; '):'&gt; waiting…')}<div class="decision-controls"><label for="loopLimit">عدد التكرارات (1–6)</label><input id="loopLimit" type="number" min="1" max="6" value="${labState.loopLimit}"></div></div></div>`;
@@ -198,7 +300,7 @@ function renderScene(step){
     const chosen=labState.listIndex, active=i>=1?chosen:-1;const values=labState.listValues;inside=`<div class="scene-content"><div class="scene-caption">COLLECTION · INDEX STARTS AT ZERO</div><div class="loop-label">scores[index]</div><div class="array-row">${values.map((n,index)=>`<div class="array-cell ${active===index?'selected':''}"><small>${index}</small><b>${n}</b></div>`).join('')}</div>${i>=1?`<div class="array-pointer">index ${chosen} ↓ selected value = ${values[chosen]}</div>`:'<div class="scene-note">غيّر القيم والفهرس وجرّب</div>'}${i>=2?terminal(`&gt; ${values[chosen]}`):''}<div class="decision-controls list-controls"><label for="listValuesInput">القيم (4 أعداد)</label><input id="listValuesInput" value="${values.join(', ')}" aria-label="أدخل أربعة أعداد مفصولة بفواصل"><label for="listIndexInput">الفهرس</label><input id="listIndexInput" type="number" min="0" max="3" value="${chosen}"><button class="mini-btn" id="listApply" type="button">تطبيق</button></div></div>`;
   }
   const stage=$('stage');
-  const targets='.node strong,.stat-pill b,.wheel-counter,.array-cell.selected b,.trace-table tbody tr,.terminal-output,.data-box.active,.operand,.result-orb,.compare-badge,.decision-gate,.route.active,.loop-stop.current,.arg-token,.return-token';
+  const targets='.node strong,.stat-pill b,.wheel-counter,.array-cell.selected b,.trace-table tbody tr,.terminal-output,.data-box.active,.operand,.result-orb,.compare-badge,.decision-gate,.route.active,.loop-stop.current,.arg-token,.return-token,.if-var-card.is-changed,.if-exec-code';
   const previous=stage.firstElementChild;
   const before=previous?.dataset.lesson===current.id
     ? Array.from(previous.querySelectorAll(targets),element=>element.textContent)
@@ -213,6 +315,13 @@ function renderScene(step){
     if(replacement){
       const readout=controls.querySelector('strong');
       if(readout)readout.textContent=replacement.querySelector('strong')?.textContent||'';
+      const range=controls.querySelector('#gradeInput');
+      if(range&&current.id==='if')range.value=String(grade);
+      controls.querySelectorAll('.if-grade-preset').forEach(btn=>{
+        const on=Number(btn.dataset.gradePreset)===grade;
+        btn.classList.toggle('is-active',on);
+        btn.setAttribute('aria-pressed',String(on));
+      });
       for(let retained=controls;retained!==previous;retained=retained.parentElement){
         while(retained.previousSibling)retained.previousSibling.remove();
         while(retained.nextSibling)retained.nextSibling.remove();
@@ -239,6 +348,15 @@ function renderScene(step){
     const input=$(id);
     if(input)input.oninput=refreshLessonInputs;
   }
+  stage.querySelectorAll('.if-grade-preset').forEach(btn=>{
+    btn.onclick=()=>{
+      const nextVal=Number(btn.dataset.gradePreset);
+      if(!Number.isFinite(nextVal))return;
+      grade=Math.min(100,Math.max(0,nextVal));
+      const gi=$('gradeInput');if(gi)gi.value=String(grade);
+      render();
+    };
+  });
   const listValuesEl=$('listValuesInput'),listIndexEl=$('listIndexInput');
   if(listValuesEl)listValuesEl.oninput=refreshLessonInputs;
   if(listIndexEl)listIndexEl.oninput=refreshLessonInputs;
@@ -248,7 +366,20 @@ function renderScene(step){
 }
 function stopPlayback(){if(timer){clearInterval(timer);timer=null}document.body.classList.remove('is-playing');$('playBtn').innerHTML='▶ <span>شغّل الحركة</span>';}
 function nextStep(){const steps=getSteps();if(stepIndex<steps.length-1){stepIndex++;render()}else{$('runState').textContent='اكتمل المثال'}}
-function play(){if(timer){stopPlayback();render();return}if(stepIndex>=getSteps().length-1)stepIndex=0;$('playBtn').innerHTML='Ⅱ <span>إيقاف</span>';timer=setInterval(()=>{if(stepIndex>=getSteps().length-1){stopPlayback();render();return}stepIndex++;render()},Number($('speed').value));render()}
+function play(){
+  if(timer){stopPlayback();render();return}
+  const steps=getSteps();
+  if(stepIndex>=steps.length-1)stepIndex=0;
+  $('playBtn').innerHTML='Ⅱ <span>إيقاف</span>';
+  timer=setInterval(()=>{
+    const currentSteps=getSteps();
+    if(stepIndex>=currentSteps.length-1){stopPlayback();render();return}
+    stepIndex++;
+    if(stepIndex>=currentSteps.length-1){stopPlayback();}
+    render();
+  },Number($('speed').value));
+  render();
+}
 function flowDescription(){
   syncLiveLessonInputs();
   const lessonTitle = document.documentElement.lang === 'en' ? (current.titleEn ?? current.title) : current.title;
