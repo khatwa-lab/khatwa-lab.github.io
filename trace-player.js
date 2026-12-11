@@ -457,6 +457,47 @@
     };
   }
 
+  /* ---------- نموذج المشهد المرئي (ذاكرة البرنامج كما في الدروس) ---------- */
+  function buildSceneModel(vm) {
+    if (!vm || !vm.hasSteps) return { caption: '', boxes: [], printed: null, terminal: [] };
+    const boxes = [];
+    for (const v of vm.vars || []) {
+      const after = v.after;
+      if (!after || after.kind === 'unavailable') continue;
+      const before = v.before || { kind: 'unavailable', text: '—' };
+      const changed = v.changed === true;
+      const box = {
+        name: v.name, scope: v.scope, kind: after.kind, text: after.text,
+        pending: after.kind === 'uninitialized',
+        changed, isNew: before.kind === 'uninitialized' && after.kind !== 'uninitialized',
+        from: null, items: null, entries: null, truncated: !!after.truncated, remaining: after.remaining || 0,
+        changedCells: [], changedKeys: []
+      };
+      if (isScalarChange(v)) box.from = before.kind === 'uninitialized' ? null : before.text;
+      if (after.kind === 'array') {
+        box.items = after.items || [];
+        if (changed) {
+          const old = before.kind === 'array' ? before.items || [] : [];
+          box.items.forEach((it, i) => { if (!old[i] || old[i].text !== it.text) box.changedCells.push(i); });
+        }
+      } else if (after.kind === 'map' || after.kind === 'object') {
+        box.entries = after.entries || [];
+        if (changed) {
+          const old = new Map(((before.kind === 'map' || before.kind === 'object') ? before.entries || [] : []).map(e => [e.key, e.value]));
+          box.entries.forEach(e => { if (!old.has(e.key) || old.get(e.key) !== e.value) box.changedKeys.push(e.key); });
+        }
+      }
+      boxes.push(box);
+    }
+    const terminal = (vm.outputs || []).slice(-4).map(o => ({ line: o.line, text: o.text }));
+    return {
+      caption: ['L' + vm.line, vm.lineCode].filter(Boolean).join(' · '),
+      boxes,
+      printed: vm.printedNow && terminal.length ? terminal[terminal.length - 1].text : null,
+      terminal
+    };
+  }
+
   /* ---------- واجهة المتصفح ---------- */
   function shouldAnimateStep(intent, previous, next, reducedMotion) {
     return intent === 'advance' && next === previous + 1 && !reducedMotion;
@@ -763,6 +804,7 @@
       if ($('tpRestartBtn')) $('tpRestartBtn').innerHTML = ico('rotate-ccw') + ' ' + esc(tr('إعادة', 'Reset'));
       if ($('tpSliderLabel')) $('tpSliderLabel').textContent = tr('شريط التنقّل بين الخطوات', 'Step scrubber');
       if ($('tpSpeedGroup')) $('tpSpeedGroup').setAttribute('aria-label', tr('سرعة التشغيل', 'Playback speed'));
+      if ($('tpSceneCaption')) $('tpSceneCaption').textContent = tr('قيم في ذاكرة البرنامج', 'VALUES IN PROGRAM MEMORY');
       if ($('tpVarsLabel')) $('tpVarsLabel').textContent = tr('المتغيرات في هذه الخطوة', 'Variables at this step');
       if ($('tpOutputLabel')) $('tpOutputLabel').textContent = tr('لوحة الناتج (console.log)', 'Console output (console.log)');
       if ($('tpDiagJumpBtn')) $('tpDiagJumpBtn').textContent = tr('انتقل إلى السطر', 'Jump to line');
@@ -872,6 +914,38 @@
       }
     }
 
+    function renderScene(vm, animate) {
+      const sec = $('tpSceneSection');
+      if (!sec) return;
+      const model = buildSceneModel(vm);
+      sec.hidden = false;
+      const cap = $('tpSceneCaption');
+      if (cap) cap.title = model.caption;
+      const arrive = on => (animate && on ? ' tp-motion-arrive' : '');
+      $('tpScene').innerHTML = model.boxes.length ? model.boxes.map(b => {
+        const cls = 'data-box tp-sbox' + (b.changed ? ' active' : '') + (b.pending ? ' is-pending' : '') + (b.isNew ? ' is-new' : '');
+        const ghost = b.from != null ? `<s class="tp-ghost">${esc(b.from)}</s>` : '';
+        let inner;
+        if (b.items) {
+          inner = '<div class="tp-cells" dir="ltr">' + (b.items.length ? b.items.map((it, i) =>
+            `<div class="array-cell${b.changedCells.includes(i) ? ' selected' + arrive(true) : ''}"><small>${it.index}</small><b>${esc(it.text)}</b></div>`).join('') : '<span class="tp-trunc-note">[]</span>') +
+            (b.remaining ? `<span class="tp-trunc-note">+${b.remaining}</span>` : '') + '</div>';
+        } else if (b.entries) {
+          inner = '<div class="tp-srows" dir="ltr">' + (b.entries.length ? b.entries.map(e =>
+            `<div class="tp-srow${b.changedKeys.includes(e.key) ? ' is-hot' + arrive(true) : ''}"><span>${esc(e.key)}</span><i aria-hidden="true">→</i><b>${esc(e.value)}</b></div>`).join('') : '<span class="tp-trunc-note">{}</span>') + '</div>';
+        } else {
+          inner = `${ghost}<b>${b.pending ? '·' : esc(b.text)}</b>`;
+        }
+        return `<div class="${cls}${arrive(b.changed || b.isNew)}"><label>${esc(b.name)}</label>${inner}</div>`;
+      }).join('') : `<span class="tp-trunc-note">${esc(tr('لا قيم في الذاكرة بعد.', 'No values in memory yet.'))}</span>`;
+      const term = $('tpSceneTerm');
+      term.hidden = !model.terminal.length;
+      term.innerHTML = model.terminal.map((t, i) => {
+        const cur = model.printed != null && i === model.terminal.length - 1;
+        return `<div class="tp-sterm-line${cur ? ' is-hot' + arrive(true) : ''}"><span>&gt;</span> ${esc(t.text)}</div>`;
+      }).join('');
+    }
+
     function renderAll(animateStep = false) {
       const vm = buildStepViewModel(state.trace, state.stepIndex, state.source);
 
@@ -952,6 +1026,7 @@
         } else {
           emptyEl.textContent = tr('اضغط «شغّل» لبدء تتبّع الكود خطوة بخطوة.', 'Click Run to start tracing the code step by step.');
         }
+        if ($('tpSceneSection')) $('tpSceneSection').hidden = true;
         varsSec.hidden = true;
         outSec.hidden = true;
         return;
@@ -959,6 +1034,7 @@
 
       emptyEl.hidden = true;
       varsSec.hidden = false;
+      renderScene(vm, animateStep);
       const varsGrid = $('tpVarsGrid');
       if (!vm.vars.length) {
         varsGrid.innerHTML = `<div class="tp-empty-state">${esc(tr('لا توجد متغيرات مهيّأة بعد في هذه الخطوة.', 'No initialized variables yet at this step.'))}</div>`;
@@ -1273,6 +1349,7 @@
     describeValue,
     normalizeWorkerResponse,
     buildStepViewModel,
+    buildSceneModel,
     shouldAnimateStep,
     isScalarChange
   };
