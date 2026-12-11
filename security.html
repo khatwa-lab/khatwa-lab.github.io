@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FAF9F6">
+  <title>ما الذي يحمي الموقع | خُطوة</title>
+  <link rel="stylesheet" href="vendor/fonts/fonts.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="security.css">
+</head>
+<body>
+  <svg id="lucideSprite" xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="sec-sprite" aria-hidden="true" focusable="false"><symbol id="lc-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></symbol><symbol id="lc-languages" viewBox="0 0 24 24"><path d="m5 8 6 6" /><path d="m4 14 6-6 2-3" /><path d="M2 5h12" /><path d="M7 2h1" /><path d="m22 22-5-10-5 10" /><path d="M14 18h6" /></symbol><symbol id="lc-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol><symbol id="lc-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></symbol><symbol id="lc-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol></svg>
+  <main class="sec-wrap">
+    <nav class="sec-top">
+      <a href="index.html"><svg class="ui-ico sec-back" aria-hidden="true"><use href="#lc-arrow-right"/></svg><span data-l="ar">العودة إلى خُطوة</span><span data-l="en">Back to Khatwa</span></a>
+      <button type="button" id="secLang"><svg class="ui-ico" aria-hidden="true"><use href="#lc-languages"/></svg><span data-l="ar">English</span><span data-l="en">العربية</span></button>
+    </nav>
+    <header class="sec-hero">
+      <h1><span data-l="ar">ما الذي يحمي الموقع</span><span data-l="en">What protects the site</span></h1>
+      <p><span data-l="ar">ملخّص صريح لما يحمي خُطوة، وما لا نضمنه. كل بند هنا مبني على كود الموقع واختباراته، لا على وعود عامة.</span><span data-l="en">A plain summary of what protects Khatwa and what we do not guarantee. Every item is based on the site code and its tests, not on general promises.</span></p>
+    </header>
+    <section class="sec-card sec-ok">
+      <h2><svg class="ui-ico" aria-hidden="true"><use href="#lc-shield-check"/></svg><span data-l="ar">ما الذي يحمي الموقع فعلاً</span><span data-l="en">What actually protects the site</span></h2>
+      <ul>
+        <li><span data-l="ar">كودك لا يغادر جهازك: لا يوجد في كود الموقع أي طلب شبكة (fetch أو XHR أو WebSocket)، وسياسة الأمان تسمح بالاتصال بالموقع نفسه فقط.</span><span data-l="en">Your code never leaves your device: the site code makes no network requests (no fetch, XHR or WebSocket), and the security policy only allows connections to the site itself.</span></li>
+        <li><span data-l="ar">JavaScript يُنفَّذ داخل محرّك QuickJS (WebAssembly) في Web Worker معزول عن الصفحة، دون وصول إلى DOM أو الشبكة. أما Python وJava وC++ فتُحلَّل ساكناً فقط ولا يُنفَّذ منها شيء.</span><span data-l="en">JavaScript runs inside the QuickJS engine (WebAssembly) in a Web Worker isolated from the page, with no access to the DOM or network. Python, Java and C++ are only analysed statically; nothing of them is executed.</span></li>
+        <li><span data-l="ar">حدود تنفيذ ثابتة لا تستطيع الصفحة رفعها: 2000 خطوة، 1.5 ثانية، 32 ميغابايت ذاكرة، 256 كيلوبايت مكدّس، 10 كيلوبايت ناتج، وعمق استدعاء 100. بعدها يتوقف التنفيذ بأمان ويبقى التتبّع الجزئي.</span><span data-l="en">Fixed execution limits the page cannot raise: 2000 steps, 1.5 s, 32 MB memory, 256 KB stack, 10 KB output and call depth 100. After that execution stops cleanly and the partial trace is kept.</span></li>
+        <li><span data-l="ar">سياسة أمان المحتوى (CSP) تمنع السكربتات المضمّنة غير المعروفة وأي تحميل من مواقع خارجية. الخطوط والأيقونات والمكتبات كلها تُخدَّم من الموقع نفسه، فلا يوجد Google Fonts ولا CDN.</span><span data-l="en">The content security policy (CSP) blocks unknown inline scripts and any load from outside sites. Fonts, icons and libraries are all served from the site itself: no Google Fonts and no CDN.</span></li>
+        <li><span data-l="ar">كل ناتج أو نص يأتي من كودك يُهرَّب قبل عرضه، وفيه اختبارات بحمولات حقن (XSS).</span><span data-l="en">Every output or text that comes from your code is escaped before display, with tests using injection payloads (XSS).</span></li>
+        <li><span data-l="ar">المكتبات المضمّنة (Acorn وQuickJS وLucide والخطوط) بإصدارات ثابتة، وهاشاتها مطابقة لحِزم npm الرسمية.</span><span data-l="en">The bundled libraries (Acorn, QuickJS, Lucide and the fonts) are pinned to exact versions and their hashes match the official npm packages.</span></li>
+      </ul>
+    </section>
+    <section class="sec-card sec-data">
+      <h2><svg class="ui-ico" aria-hidden="true"><use href="#lc-lock"/></svg><span data-l="ar">ما الذي يُحفَظ على جهازك</span><span data-l="en">What is stored on your device</span></h2>
+      <ul>
+        <li><span data-l="ar">لا حسابات ولا كوكيز ولا تحليلات. يُحفَظ فقط داخل متصفحك (localStorage): اللغة، الثيم واللون، تقدّم الدروس، آخر درس، لغة عرض التنفيذ، والصورة التي ترفعها كخلفية (تبقى محلية).</span><span data-l="en">No accounts, no cookies, no analytics. Only your own browser (localStorage) keeps: language, theme and colour, lesson progress, last lesson, execution-view language, and the image you pick as background (it stays local).</span></li>
+        <li><span data-l="ar">زر نسخ الـ prompt يكتب في الحافظة عند ضغطك عليه فقط.</span><span data-l="en">The prompt copy button writes to the clipboard only when you press it.</span></li>
+      </ul>
+    </section>
+    <section class="sec-card sec-open">
+      <h2><svg class="ui-ico" aria-hidden="true"><use href="#lc-triangle-alert"/></svg><span data-l="ar">ما هو مفتوح أو غير مضمون (بصراحة)</span><span data-l="en">Open issues and limits (honestly)</span></h2>
+      <ul>
+        <li><span data-l="ar">GitHub Pages لا تسمح بإضافة ترويسات أمان، فسياسة CSP موضوعة بوسم meta. هذا يعني عدم وجود frame-ancestors أو X-Frame-Options: يمكن نظرياً تضمين الموقع داخل إطار في موقع آخر.</span><span data-l="en">GitHub Pages does not let us set security headers, so the CSP is a meta tag. That means no frame-ancestors or X-Frame-Options: the site could in theory be embedded in a frame on another site.</span></li>
+        <li><span data-l="ar">سياسة الأنماط ما زالت تسمح بـ style مضمّن (unsafe-inline) لأن الواجهة تستخدمه. هذا أضعف من منع كامل، وهو بند تحسين قادم.</span><span data-l="en">The style policy still allows inline styles (unsafe-inline) because the interface uses them. This is weaker than a full block and is a planned improvement.</span></li>
+        <li><span data-l="ar">محرّك QuickJS كود طرف ثالث. عزله وحدوده تقلّل الخطر لكنها لا تلغيه، ولم يُجرَ تدقيق أمني مستقل. وجدنا سابقاً انهياراً في Chrome عند الاستدعاء العميق وعالجناه بحدّ عمق 100.</span><span data-l="en">QuickJS is third-party code. Isolation and limits reduce the risk but do not remove it, and there has been no independent security audit. We previously found a Chrome-only crash on deep recursion and fixed it with a depth limit of 100.</span></li>
+        <li><span data-l="ar">لم نختبر Firefox ولا Safari ولا قارئات الشاشة ولا فتح الملف مباشرة (file://). قد تختلف النتائج هناك.</span><span data-l="en">We have not tested Firefox, Safari, screen readers, or opening the file directly (file://). Results may differ there.</span></li>
+        <li><span data-l="ar">الكود علني على GitHub: الحماية هنا ليست سرّية الكود، بل أن الموقع لا يرسل بياناتك ولا يحمّل شيئاً خارجياً.</span><span data-l="en">The code is public on GitHub: protection here is not code secrecy, it is that the site does not send your data and loads nothing external.</span></li>
+        <li><span data-l="ar">رابط إنستغرام يفتح موقعاً خارجياً (بدون إرسال أي بيانات منّا) وأي موقع تفتحه بعدها خارج هذه الحماية.</span><span data-l="en">The Instagram link opens an outside site (we send no data) and anything you open after that is outside this protection.</span></li>
+      </ul>
+    </section>
+  </main>
+  <script src="security.js"></script>
+</body>
+</html>

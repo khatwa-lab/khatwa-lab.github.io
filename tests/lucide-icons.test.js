@@ -7,15 +7,21 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const dir = path.join(root, 'vendor', 'lucide', 'icons');
 const inner = s => s.slice(s.indexOf('>', s.indexOf('<svg')) + 1, s.lastIndexOf('</svg>')).replace(/\s*\r?\n\s*/g, '').trim();
 
-test('every vendored Lucide icon has an identical inline sprite symbol', () => {
+const pages = ['index.html', 'security.html'].map(f => [f, fs.readFileSync(path.join(root, f), 'utf8')]);
+
+test('every inline sprite symbol is identical to its vendored Lucide file, and every vendored icon is used', () => {
   const files = fs.readdirSync(dir).filter(f => f.endsWith('.svg'));
-  assert.ok(files.length >= 10);
-  for (const f of files) {
-    const id = 'lc-' + f.replace('.svg', '');
-    const m = html.match(new RegExp('<symbol id="' + id + '" viewBox="0 0 24 24">(.*?)</symbol>'));
-    assert.ok(m, 'missing symbol ' + id);
-    assert.equal(m[1], inner(fs.readFileSync(path.join(dir, f), 'utf8')), id);
+  const seen = new Set();
+  for (const [name, page] of pages) {
+    const symbols = [...page.matchAll(/<symbol id="lc-([a-z-]+)" viewBox="0 0 24 24">(.*?)<\/symbol>/g)];
+    assert.ok(symbols.length >= 4, name);
+    for (const [, id, body] of symbols) {
+      assert.equal(body, inner(fs.readFileSync(path.join(dir, id + '.svg'), 'utf8')), name + ' ' + id);
+      seen.add(id);
+    }
+    for (const [, ref] of page.matchAll(/href="#lc-([a-z-]+)"/g)) assert.ok(page.includes('id="lc-' + ref + '"'), name + ' missing ' + ref);
   }
+  for (const f of files) assert.ok(seen.has(f.replace('.svg', '')), 'unused vendored icon ' + f);
 });
 
 test('vendored icons keep their license and source notice', () => {

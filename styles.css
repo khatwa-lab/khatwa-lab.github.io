@@ -3562,3 +3562,6 @@ html[dir="rtl"] .rtl-flip{
   #tpStagePane .tp-motion-arrive{animation:tp-value-arrive 200ms ease-out}
   @keyframes tp-value-arrive{from{transform:translateY(.25rem);opacity:.65}to{transform:translateY(0);opacity:1}}
 }
+
+.sec-link{display:inline-flex;gap:5px;align-items:center;color:var(--ink3);text-decoration:underline}
+html[lang="en"] .sec-link [data-l="ar"],html:not([lang="en"]) .sec-link [data-l="en"]{display:none}
