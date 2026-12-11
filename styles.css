@@ -2636,7 +2636,8 @@ html.i18n-pending body{visibility:hidden;animation:i18n-reveal 0s 2.5s forwards}
   flex-wrap:wrap;
   min-width:0;
 }
-.if-route label{
+.if-route-name{
+  direction:ltr;
   margin:0;
   font:700 11.5px var(--mono);
   color:var(--ink2);

@@ -32,7 +32,7 @@ const lessons = [
     python: ['<span class="name">grade</span> = <span class="num" data-grade>82</span>', '<span class="kw">if</span> <span class="name">grade</span> &gt;= <span class="num">50</span>:', '    <span class="fn">print</span>(<span class="str">"Pass"</span>)', '<span class="kw">else</span>:', '    <span class="fn">print</span>(<span class="str">"Try again"</span>)'],
     js: ['<span class="kw">let</span> <span class="name">grade</span> = <span class="num" data-grade>82</span>;', '<span class="kw">if</span> (<span class="name">grade</span> &gt;= <span class="num">50</span>) {', '  <span class="fn">console.log</span>(<span class="str">"Pass"</span>);', '} <span class="kw">else</span> {', '  <span class="fn">console.log</span>(<span class="str">"Try again"</span>);', '}'],
     java: ['<span class="kw">int</span> <span class="name">grade</span> = <span class="num" data-grade>82</span>;', '<span class="kw">if</span> (<span class="name">grade</span> &gt;= <span class="num">50</span>) {', '  <span class="fn">System.out.println</span>(<span class="str">"Pass"</span>);', '} <span class="kw">else</span> {', '  <span class="fn">System.out.println</span>(<span class="str">"Try again"</span>);', '}'],
-    cpp: ['<span class="kw">int</span> <span class="name">grade</span> = <span class="num" data-grade>82</span>;', '<span class="kw">if</span> (<span class="name">grade</span> &gt;= <span class="num">50</span>) {', '  <span class="fn">std::cout</span> &lt;&lt; <span class="str">"Pass"</span> &lt;&lt; <span class="str">"\n"</span>;', '} <span class="kw">else</span> {', '  <span class="fn">std::cout</span> &lt;&lt; <span class="str">"Try again"</span> &lt;&lt; <span class="str">"\n"</span>;', '}'],
+    cpp: ['<span class="kw">int</span> <span class="name">grade</span> = <span class="num" data-grade>82</span>;', '<span class="kw">if</span> (<span class="name">grade</span> &gt;= <span class="num">50</span>) {', '  <span class="fn">std::cout</span> &lt;&lt; <span class="str">"Pass"</span> &lt;&lt; <span class="str">"\\n"</span>;', '} <span class="kw">else</span> {', '  <span class="fn">std::cout</span> &lt;&lt; <span class="str">"Try again"</span> &lt;&lt; <span class="str">"\\n"</span>;', '}'],
     steps: [{line:0,msg:'تُحفظ الدرجة في المتغير grade.',scene:'grade'},{line:1,msg:'يفحص البرنامج ما إذا كانت الدرجة 50 أو أكثر.',scene:'check'},{line:2,msg:'يعمل مسار if إذا كان الشرط صحيحاً، وإلا يعمل مسار else.',scene:'route',jsLineFalse:4,pythonLineFalse:4}], grade:82
   },
   {
@@ -85,6 +85,7 @@ const lessons = [
 const NAMES=['Sara','Omar','Lina','Adam','Maya','Noah','Zain','Layla','Yusuf','Nora','Ryan','Hana','Karim','Dina','Sami','Rima','Jad','Tala','Ziad','Mia'];
 const randomName=()=>NAMES[Math.floor(Math.random()*NAMES.length)];
 let current = lessons[0], stepIndex = 0, language = 'python', timer = null, grade = 82, userName = randomName();
+let isPaused = false;
 const labState = { operandA: 6, operandB: 4, threshold: 8, loopLimit: 3, functionInput: 5, listValues: [4, 9, 2, 7], listIndex: 2, fixed: false };
 const isEn=()=>document.documentElement.lang==='en',T2=(a,e)=>isEn()?e:a;
 const boolText=v=>language==='python'?(v?'True':'False'):(v?'true':'false');
@@ -200,7 +201,7 @@ function refreshLessonInputs(){
   render();
 }
 function selectLesson(id){const found=lessons.find(item=>item.id===id);if(!found)return;stopPlayback();current=found;stepIndex=0;renderNav();render();document.dispatchEvent(new CustomEvent('khatwa:lesson-change',{detail:{kind:'code',id:current.id}}));}
-function setLanguage(next){language=next;document.querySelectorAll('.lang').forEach(button=>{const on=button.dataset.lang===language;button.classList.toggle('active',on);button.setAttribute('aria-pressed',String(on));});render()}
+function setLanguage(next){isPaused=false;language=next;document.querySelectorAll('.lang').forEach(button=>{const on=button.dataset.lang===language;button.classList.toggle('active',on);button.setAttribute('aria-pressed',String(on));});render()}
 function render(){
   const steps=getSteps();if(stepIndex>=steps.length)stepIndex=steps.length-1;const step=steps[stepIndex];$('lessonGroup').textContent=current.group;$('lessonTitle').textContent=current.title;$('lessonSub').textContent=current.subtitle;$('conceptNote').innerHTML=current.note;
   $('filename').textContent={python:'lesson.py',js:'lesson.js',java:'Lesson.java',cpp:'lesson.cpp'}[language];
@@ -216,7 +217,6 @@ function render(){
   const sourceRow=$('codeContent').querySelector('.current');
   if(sourceRow)sourceRow.setAttribute('aria-current','step');
   $('activeSourceLine').textContent=sourceRow?(isIfLesson?T2(`▶ السطر ${activeLine+1}`,`▶ Line ${activeLine+1}`):T2(`السطر ${activeLine+1}`,`Line ${activeLine+1}`)):'';
-  const isPaused=!timer&&stepIndex>0&&stepIndex<steps.length-1;
   $('runState').textContent=timer?'قيد التشغيل':stepIndex===steps.length-1?'اكتمل المثال':isPaused?T2('متوقف مؤقتاً','Paused'):'جاهز';$('runState').classList.toggle('running',!!timer);document.body.classList.toggle('is-playing',!!timer);document.body.style.setProperty('--step-speed',`${$('speed').value}ms`);
   const visualCard=$('stage')?.closest('.visual-card');
   if(visualCard)visualCard.classList.toggle('is-if-trace',isIfLesson);
@@ -274,8 +274,8 @@ function renderScene(step,activeLine=0,activeLineHtml=''){
       <div class="decision-wrap if-decision-wrap">
         <div class="decision-gate if-decision-gate"><span class="if-gate-expr" dir="ltr">${esc(cmp.expr)}</span>${gateStatus}</div>
         <div class="decision-routes if-decision-routes">
-          <div class="route if-route ${ifRouteState} ${chosen&&truth?'active':''}"><div class="if-route-head"><label>if · ${boolText(true)}</label><span class="if-route-status">${ifBadge}</span></div><span class="if-route-action" dir="ltr">"Pass"</span><small class="if-route-note">${T2('نجاح','Pass')}</small></div>
-          <div class="route if-route ${elseRouteState} ${chosen&&!truth?'active false-route':''}"><div class="if-route-head"><label>else · ${boolText(false)}</label><span class="if-route-status">${elseBadge}</span></div><span class="if-route-action" dir="ltr">"Try again"</span><small class="if-route-note">${T2('محاولة أخرى','Try again')}</small></div>
+          <div class="route if-route ${ifRouteState} ${chosen&&truth?'active':''}"><div class="if-route-head"><span class="if-route-name">if · ${boolText(true)}</span><span class="if-route-status">${ifBadge}</span></div><span class="if-route-action" dir="ltr">"Pass"</span><small class="if-route-note">${T2('نجاح','Pass')}</small></div>
+          <div class="route if-route ${elseRouteState} ${chosen&&!truth?'active false-route':''}"><div class="if-route-head"><span class="if-route-name">else · ${boolText(false)}</span><span class="if-route-status">${elseBadge}</span></div><span class="if-route-action" dir="ltr">"Try again"</span><small class="if-route-note">${T2('محاولة أخرى','Try again')}</small></div>
         </div>
       </div>
       <div class="terminal if-terminal ${hasOut?'is-printed':'is-empty'}"><div class="terminal-label"><span>${T2('الناتج','OUTPUT')}</span><span class="if-out-badge ${hasOut?'is-printed':'is-empty'}">${termBadge}</span></div><span class="terminal-output">${termBody}</span></div>
@@ -364,10 +364,11 @@ function renderScene(step,activeLine=0,activeLineHtml=''){
   const nameInputEl=$('nameInput');if(nameInputEl){nameInputEl.oninput=refreshLessonInputs;nameInputEl.onkeydown=e=>{if(e.key==='Enter')$('nameApply')?.click()};}
   const nameApply=$('nameApply');if(nameApply)nameApply.onclick=()=>{userName=$('nameInput').value.trim()||randomName();render()};
 }
-function stopPlayback(){if(timer){clearInterval(timer);timer=null}document.body.classList.remove('is-playing');$('playBtn').innerHTML='▶ <span>شغّل الحركة</span>';}
-function nextStep(){const steps=getSteps();if(stepIndex<steps.length-1){stepIndex++;render()}else{$('runState').textContent='اكتمل المثال'}}
+function stopPlayback(){isPaused=false;if(timer){clearInterval(timer);timer=null}document.body.classList.remove('is-playing');$('playBtn').innerHTML='▶ <span>شغّل الحركة</span>';}
+function nextStep(){isPaused=false;const steps=getSteps();if(stepIndex<steps.length-1){stepIndex++;render()}else{$('runState').textContent='اكتمل المثال'}}
 function play(){
-  if(timer){stopPlayback();render();return}
+  if(timer){stopPlayback();isPaused=current.id==='if';render();return}
+  isPaused=false;
   const steps=getSteps();
   if(stepIndex>=steps.length-1)stepIndex=0;
   $('playBtn').innerHTML='Ⅱ <span>إيقاف</span>';
