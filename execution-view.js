@@ -1,11 +1,11 @@
-/* خُطوة — واجهة «مسار التنفيذ» التفاعلية لـ Python (تحليل ساكن محلي 100%، عامل خلفي قابل للإلغاء، ورسم تدريجي متزامن مع الأسطر) */
+/* خُطوة — واجهة «مسار التنفيذ» التفاعلية (Python وJavaScript · تحليل ساكن محلي 100%، عامل خلفي قابل للإلغاء، ورسم تدريجي متزامن مع الأسطر) */
 (function () {
   'use strict';
 
   const Engine = window.KhatwaExecEngine;
   if (!Engine) return;
 
-  const { BUDGETS, STARTER_EXAMPLES, utf8ByteLength, scanOutline, snapCustomRange } = Engine;
+  const { BUDGETS, LanguageRegistry, utf8ByteLength, scanOutline, snapCustomRange } = Engine;
   const $ = id => document.getElementById(id);
   const root = document.documentElement;
   const isEn = () => root.lang === 'en';
@@ -13,13 +13,143 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const ROW_H = 26;
+  const LANG_STORAGE_KEY = 'khatwa-exec-lang';
+
+  function getSupportedLangIds() {
+    if (LanguageRegistry && typeof LanguageRegistry.list === 'function') {
+      return LanguageRegistry.list().map(a => a.id);
+    }
+    return ['python'];
+  }
+
+  function normalizeLang(langId) {
+    const allowed = getSupportedLangIds();
+    return allowed.includes(langId) ? langId : 'python';
+  }
+
+  function loadSavedLang() {
+    try {
+      return normalizeLang(localStorage.getItem(LANG_STORAGE_KEY) || 'python');
+    } catch (e) {
+      return 'python';
+    }
+  }
+
+  function saveLang(langId) {
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, normalizeLang(langId));
+    } catch (e) {
+      /* private mode */
+    }
+  }
+
+  function getAdapter(langId) {
+    const id = normalizeLang(langId || state.language);
+    return (LanguageRegistry && LanguageRegistry.get(id)) || Engine.pythonAdapter;
+  }
+
+  function getExamples(langId) {
+    const adapter = getAdapter(langId);
+    return (adapter && Array.isArray(adapter.examples) && adapter.examples.length)
+      ? adapter.examples
+      : (Engine.STARTER_EXAMPLES || []);
+  }
+
+  function getLangLabel(langId) {
+    const adapter = getAdapter(langId);
+    if (adapter && adapter.label) {
+      return isEn() ? (adapter.label.en || adapter.id) : (adapter.label.ar || adapter.id);
+    }
+    return (langId || state.language) === 'javascript' ? 'JavaScript' : 'Python';
+  }
+
+  function getOutlineForCurrentLanguage(sourceText) {
+    const adapter = getAdapter(state.language);
+    if (state.language === 'python') {
+      return (adapter && typeof adapter.scanOutline === 'function')
+        ? adapter.scanOutline(sourceText)
+        : scanOutline(sourceText);
+    }
+    try {
+      if (adapter && typeof adapter.scanOutline === 'function') {
+        return adapter.scanOutline(sourceText);
+      }
+    } catch (e) {
+      /* Acorn loads inside the worker on demand; use lightweight fallback outline if needed on main thread */
+    }
+    const lines = String(sourceText || '').replace(/\r\n?/g, '\n').split('\n');
+    const totalLines = lines.length;
+    const units = [];
+    let braceDepth = 0;
+    let currentFn = null;
+    for (let i = 0; i < totalLines; i++) {
+      const lineNo = i + 1;
+      const line = lines[i];
+      const trimmed = line.trim();
+      if (braceDepth === 0 && !currentFn) {
+        const m = trimmed.match(/^function\s+([A-Za-z_$][\w$]*)\s*\(/);
+        if (m) {
+          currentFn = {
+            id: `js-fn-${m[1]}-${lineNo}`,
+            kind: 'function',
+            name: m[1],
+            signature: `function ${m[1]}`,
+            labelAr: `الدالة ${m[1]}`,
+            labelEn: `Function ${m[1]}`,
+            startLine: lineNo,
+            endLine: lineNo,
+            codeLines: 1,
+            lineCount: 1
+          };
+        }
+      }
+      for (let j = 0; j < line.length; j++) {
+        if (line[j] === '{') braceDepth++;
+        else if (line[j] === '}') braceDepth = Math.max(0, braceDepth - 1);
+      }
+      if (currentFn) {
+        currentFn.endLine = lineNo;
+        currentFn.codeLines = lineNo - currentFn.startLine + 1;
+        currentFn.lineCount = currentFn.codeLines;
+        if (braceDepth === 0 && line.includes('}')) {
+          units.push(currentFn);
+          currentFn = null;
+        }
+      }
+    }
+    if (currentFn) units.push(currentFn);
+    if (!units.length && totalLines > 0) {
+      units.push({
+        id: 'js-top-1',
+        kind: 'region',
+        name: 'JavaScript',
+        signature: 'Top-level (1)',
+        labelAr: `تعليمات المستوى الأعلى (الأسطر 1–${totalLines})`,
+        labelEn: `Top-level statements (lines 1–${totalLines})`,
+        startLine: 1,
+        endLine: totalLines,
+        codeLines: totalLines,
+        lineCount: totalLines
+      });
+    }
+    const functionsCount = units.filter(u => u.kind === 'function').length;
+    return { totalLines, units, functionsCount, regionsCount: units.length - functionsCount, firstLongLine: null };
+  }
+
+  const initialLang = loadSavedLang();
+  const initialAdapter = (LanguageRegistry && LanguageRegistry.get(initialLang)) || Engine.pythonAdapter;
+  const initialExamples = (initialAdapter && initialAdapter.examples && initialAdapter.examples.length)
+    ? initialAdapter.examples
+    : (Engine.STARTER_EXAMPLES || []);
+  const initialExample = initialExamples[0] || { id: '', code: '' };
 
   /* ---------- حالة العرض في الذاكرة فقط (لا يُحفظ كود المتعلّم في localStorage أو الشبكة أبداً) ---------- */
   const state = {
-    starterId: STARTER_EXAMPLES[0].id,
-    sourceText: STARTER_EXAMPLES[0].code,
-    lines: STARTER_EXAMPLES[0].code.split('\n'),
-    bytes: utf8ByteLength(STARTER_EXAMPLES[0].code),
+    language: initialLang,
+    starterId: initialExample.id,
+    sourceText: initialExample.code,
+    lines: initialExample.code.split('\n'),
+    bytes: utf8ByteLength(initialExample.code),
     activeScope: null,          // null | { id, kind, name, labelAr, labelEn, startLine, endLine }
     fullFitsBudget: true,
     outline: null,
@@ -122,7 +252,7 @@
     return (kb < 10 ? kb.toFixed(1) : Math.round(kb).toString()) + ' KB';
   }
 
-  /* ---------- تلوين خفيف وآمن لسطر Python في مفتّش الأسطر الافتراضي ---------- */
+  /* ---------- تلوين خفيف وآمن لسطر الكود (Python / JavaScript) في مفتّش الأسطر الافتراضي ---------- */
   const PY_KW = new Set([
     'def', 'return', 'if', 'elif', 'else', 'for', 'while', 'in', 'and', 'or', 'not',
     'is', 'pass', 'break', 'continue', 'True', 'False', 'None', 'class', 'import',
@@ -130,12 +260,89 @@
   ]);
   const PY_BUILTIN = new Set(['print', 'input', 'range', 'len', 'int', 'float', 'str', 'list', 'dict', 'set', 'sum', 'min', 'max', 'abs', 'enumerate']);
 
-  function highlightPythonLine(rawLine) {
-    if (!rawLine) return '';
-    if (rawLine.length > 260) {
-      return esc(rawLine.slice(0, 260)) +
-        `<span class="op" title="${esc(tr('السطر الكامل بالمحرّر', 'Full line in editor'))}">…</span>`;
+  const JS_KW = new Set([
+    'let', 'const', 'var', 'function', 'return', 'if', 'else', 'for', 'of', 'in',
+    'while', 'do', 'break', 'continue', 'switch', 'case', 'default', 'try', 'catch',
+    'finally', 'throw', 'new', 'typeof', 'void', 'delete', 'class', 'extends', 'super',
+    'this', 'import', 'export', 'from', 'as', 'async', 'await', 'yield', 'with',
+    'debugger', 'instanceof'
+  ]);
+  const JS_BOOL = new Set(['true', 'false', 'null', 'undefined', 'NaN', 'Infinity']);
+  const JS_BUILTIN = new Set(['console', 'log', 'Map', 'Math', 'Number', 'String', 'Boolean', 'Array', 'Object', 'JSON', 'parseInt', 'parseFloat', 'isNaN', 'Set']);
+
+  function highlightJavaScriptLine(rawLine) {
+    let out = '';
+    let i = 0;
+    const n = rawLine.length;
+    while (i < n) {
+      const ch = rawLine[i];
+      if (ch === '/' && rawLine[i + 1] === '/') {
+        out += `<span class="exec-tok-comment">${esc(rawLine.slice(i))}</span>`;
+        break;
+      }
+      if (ch === '/' && rawLine[i + 1] === '*') {
+        const endIdx = rawLine.indexOf('*/', i + 2);
+        const j = endIdx === -1 ? n : endIdx + 2;
+        out += `<span class="exec-tok-comment">${esc(rawLine.slice(i, j))}</span>`;
+        i = j;
+        continue;
+      }
+      if (ch === '"' || ch === "'" || ch === '`') {
+        let j = i + 1;
+        while (j < n) {
+          if (rawLine[j] === '\\') { j += 2; continue; }
+          if (rawLine[j] === ch) { j++; break; }
+          j++;
+        }
+        out += `<span class="str">${esc(rawLine.slice(i, j))}</span>`;
+        i = j;
+        continue;
+      }
+      const code = ch.charCodeAt(0);
+      if (code >= 48 && code <= 57) {
+        let j = i + 1;
+        if (ch === '0' && (rawLine[j] === 'x' || rawLine[j] === 'X' || rawLine[j] === 'b' || rawLine[j] === 'B' || rawLine[j] === 'o' || rawLine[j] === 'O')) {
+          j++;
+          while (j < n && /[0-9a-fA-F_]/.test(rawLine[j])) j++;
+        } else {
+          while (j < n && /[0-9._]/.test(rawLine[j])) j++;
+          if (j < n && (rawLine[j] === 'e' || rawLine[j] === 'E')) {
+            j++;
+            if (j < n && (rawLine[j] === '+' || rawLine[j] === '-')) j++;
+            while (j < n && /[0-9_]/.test(rawLine[j])) j++;
+          }
+        }
+        out += `<span class="num">${esc(rawLine.slice(i, j))}</span>`;
+        i = j;
+        continue;
+      }
+      if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code === 95 || code === 36 || code >= 0x80) {
+        let j = i + 1;
+        while (j < n) {
+          const c2 = rawLine.charCodeAt(j);
+          if ((c2 >= 65 && c2 <= 90) || (c2 >= 97 && c2 <= 122) || (c2 >= 48 && c2 <= 57) || c2 === 95 || c2 === 36 || c2 >= 0x80) j++;
+          else break;
+        }
+        const word = rawLine.slice(i, j);
+        if (JS_BOOL.has(word)) {
+          out += `<span class="bool">${esc(word)}</span>`;
+        } else if (JS_KW.has(word)) {
+          out += `<span class="kw">${esc(word)}</span>`;
+        } else if (JS_BUILTIN.has(word)) {
+          out += `<span class="fn">${esc(word)}</span>`;
+        } else {
+          out += esc(word);
+        }
+        i = j;
+        continue;
+      }
+      out += esc(ch);
+      i++;
     }
+    return out;
+  }
+
+  function highlightPythonTokens(rawLine) {
     let out = '';
     let i = 0;
     const n = rawLine.length;
@@ -189,6 +396,16 @@
       i++;
     }
     return out;
+  }
+
+  function highlightCodeLine(rawLine, language) {
+    if (!rawLine) return '';
+    if (rawLine.length > 260) {
+      return esc(rawLine.slice(0, 260)) +
+        `<span class="op" title="${esc(tr('السطر الكامل بالمحرّر', 'Full line in editor'))}">…</span>`;
+    }
+    const lang = language || state.language;
+    return lang === 'javascript' ? highlightJavaScriptLine(rawLine) : highlightPythonTokens(rawLine);
   }
 
   /* ---------- إدارة Web Worker مع بديل Blob والتنفيذ المتعاون لبروتوكول file:// ---------- */
@@ -300,9 +517,10 @@
     const bar = $('execProgressBar');
     if (!bar) return;
     bar.hidden = false;
+    const langLabel = getLangLabel();
     $('execProgressText').textContent = tr(
-      'جارٍ التحليل الساكن خارج خيط الواجهة...',
-      'Running static Python analysis off the UI thread...'
+      `جارٍ التحليل الساكن لـ ${langLabel} خارج خيط الواجهة...`,
+      `Running static ${langLabel} analysis off the UI thread...`
     );
     $('execCancelBtn').textContent = tr('إلغاء', 'Cancel');
   }
@@ -432,7 +650,7 @@
       clearJobTimers();
       hideProgressUI();
 
-      const quickOutline = state.bytes <= BUDGETS.MAX_INPUT_BYTES ? scanOutline(state.sourceText) : null;
+      const quickOutline = state.bytes <= BUDGETS.MAX_INPUT_BYTES ? getOutlineForCurrentLanguage(state.sourceText) : null;
       state.outline = quickOutline;
       state.graph = null;
       state.errorLine = null;
@@ -465,7 +683,7 @@
 
     const payload = {
       jobId,
-      language: 'python',
+      language: state.language,
       mode: 'analyze',
       source: jobSource,
       scope: selected ? null : state.activeScope,
@@ -605,27 +823,80 @@
     return false;
   }
 
+  /* ---------- تحديث مبدّل اللغة وقسم «ما يدعمه تحليل JavaScript» ---------- */
+  function renderLangSwitch() {
+    const group = $('execLangSwitch');
+    if (group) {
+      group.setAttribute('aria-label', tr('لغة التحليل', 'Analysis language'));
+      group.querySelectorAll('[data-exec-lang]').forEach(btn => {
+        const active = btn.dataset.execLang === state.language;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+    const navPill = $('navExecPill');
+    if (navPill) {
+      navPill.textContent = getLangLabel();
+    }
+  }
+
+  function renderJsSupport() {
+    const box = $('execJsSupport');
+    if (!box) return;
+    const isJs = state.language === 'javascript';
+    box.hidden = !isJs;
+    if (!isJs) return;
+
+    $('execJsSupportLabel').textContent = tr(
+      'ما يدعمه تحليل JavaScript',
+      'What JavaScript analysis supports'
+    );
+    $('execJsSupportedTitle').textContent = tr('المدعوم', 'Supported');
+    $('execJsSupportedList').textContent = tr(
+      'let وconst، الحساب والمقارنات والمنطق، if / else if / else، حلقات for وfor...of وwhile مع break وcontinue، دوال function في المستوى الأعلى مع return، المصفوفات والكائنات البسيطة وnew Map() (set/get/has/delete)، النصوص والقوالب النصية، وconsole.log().',
+      'let and const, arithmetic/comparisons/logic, if / else if / else, for, for...of, and while loops with break/continue, top-level function + return, simple arrays/objects and new Map() (set/get/has/delete), strings/templates, and console.log().'
+    );
+    $('execJsRejectedTitle').textContent = tr(
+      'غير المدعوم (يُرفض برسالة واضحة ورقم السطر)',
+      'Not supported (rejected with a clear message and line number)'
+    );
+    $('execJsRejectedList').textContent = tr(
+      'الدوال السهمية (=>)، class، try / catch، switch، var، async / await، import / export، this، التفكيك، التعابير النمطية، الدوال المتداخلة، ومعظم دوال الكائنات الأخرى.',
+      'Arrow functions (=>), class, try / catch, switch, var, async / await, import / export, this, destructuring, regular expressions, nested functions, and most other object methods.'
+    );
+  }
+
   /* ---------- تحديث عناصر الواجهة الثنائية اللغة (AR / EN) ---------- */
   function renderChromeText() {
     if (!$('executionView')) return;
 
+    const isJs = state.language === 'javascript';
+    const langLabel = getLangLabel();
+    const examples = getExamples();
+
+    renderLangSwitch();
+    renderJsSupport();
+
     $('execEyebrow').textContent = tr(
-      'تحليل ساكن محلي 100% · Python فقط · لا يُنفَّذ الكود ولا يُرسل لأي خادم',
-      '100% local static analysis · Python only · Never executes or transmits code'
+      `تحليل ساكن محلي 100% · ${langLabel} · لا يُنفَّذ الكود ولا يُرسل لأي خادم`,
+      `100% local static analysis · ${langLabel} · Never executes or transmits code`
     );
-    $('execTitle').textContent = tr('مسار التنفيذ التفاعلي (Python)', 'Python Execution View');
+    $('execTitle').textContent = tr(
+      `مسار التنفيذ التفاعلي (${langLabel})`,
+      `${langLabel} Execution View`
+    );
     $('execSub').textContent = tr(
       'ابدأ بمثال. اضغط على أي خطوة بالمخطط حتى تشوف سطرها.',
       'Start with an example. Tap a step in the diagram to see its source line.'
     );
 
     $('execStartersLabel').textContent = tr('أمثلة تمهيدية للمبتدئين:', 'Starter examples:');
-    $('execStarterPills').setAttribute('aria-label', tr('أمثلة Python التمهيدية', 'Python starter examples'));
-    $('execStarterPills').innerHTML = STARTER_EXAMPLES.map(ex => {
+    $('execStarterPills').setAttribute('aria-label', tr(`أمثلة ${langLabel} التمهيدية`, `${langLabel} starter examples`));
+    $('execStarterPills').innerHTML = examples.map(ex => {
       const active = state.starterId === ex.id;
       const title = isEn() ? ex.title.en : ex.title.ar;
-      return `<button type="button" class="flow-pill exec-starter-pill${active ? ' is-active' : ''}" data-starter="${ex.id}" aria-pressed="${active}">
-        <span class="flow-pill-num" dir="ltr">${ex.num}</span>
+      return `<button type="button" class="flow-pill exec-starter-pill${active ? ' is-active' : ''}" data-starter="${esc(ex.id)}" aria-pressed="${active}">
+        <span class="flow-pill-num" dir="ltr">${esc(ex.num)}</span>
         <span>${esc(title)}</span>
       </button>`;
     }).join('');
@@ -643,19 +914,24 @@
     $('execMobChartLabel').textContent = tr('المخطط', 'Flowchart');
     $('execMobileTabs').setAttribute('aria-label', tr('التبديل بين الكود والمخطط', 'Switch between Code and Flowchart'));
 
-    $('execCodeCardTitle').textContent = tr('كود Python ومفتّش الأسطر', 'Python Code & Line Inspector');
-    $('execCodeInputLabel').textContent = tr('محرّر كود Python (محلي في الذاكرة فقط)', 'Python source editor (in-memory only)');
-    $('execCodeInput').placeholder = tr(
-      '# الصق كود Python هنا...\nx = 10\nprint(x)',
-      '# Paste Python code here...\nx = 10\nprint(x)'
-    );
+    $('execCodeCardTitle').textContent = tr(`كود ${langLabel} ومفتّش الأسطر`, `${langLabel} Code & Line Inspector`);
+    $('execCodeInputLabel').textContent = tr(`محرّر كود ${langLabel} (محلي في الذاكرة فقط)`, `${langLabel} source editor (in-memory only)`);
+    $('execCodeInput').placeholder = isJs
+      ? tr(
+          '// الصق كود JavaScript هنا...\nlet x = 10;\nconsole.log(x);',
+          '// Paste JavaScript code here...\nlet x = 10;\nconsole.log(x);'
+        )
+      : tr(
+          '# الصق كود Python هنا...\nx = 10\nprint(x)',
+          '# Paste Python code here...\nx = 10\nprint(x)'
+        );
     renderEditorToggleText();
 
     $('execInspectorTitle').textContent = tr(
       'مفتّش الأسطر المرقّم (اضغط أي سطر لتحديد خطوته)',
       'Numbered Line Inspector (click any line to select its node)'
     );
-    $('execInspector').setAttribute('aria-label', tr('أسطر كود Python المرقّمة', 'Numbered Python source lines'));
+    $('execInspector').setAttribute('aria-label', tr(`أسطر كود ${langLabel} المرقّمة`, `Numbered ${langLabel} source lines`));
 
     $('execChartCardTitle').textContent = tr('مخطط سير التنفيذ', 'Control-Flow Chart');
     $('execZoomOutBtn').setAttribute('aria-label', tr('تصغير المخطط', 'Zoom out'));
@@ -666,9 +942,15 @@
     $('execLegendToggle').textContent = tr('مفتاح المخطط', 'Diagram legend');
     $('execLegendStart').textContent = tr('بداية / نهاية / return', 'Start / End / return');
     $('execLegendProcess').textContent = tr('عملية / إسناد', 'Process / Assign');
-    $('execLegendIo').textContent = tr('إدخال / إخراج', 'I/O (print / input)');
-    $('execLegendDecision').textContent = tr('شرط if / elif', 'Decision (if / elif)');
-    $('execLegendLoop').textContent = tr('حلقة for / while', 'Loop (for / while)');
+    $('execLegendIo').textContent = isJs
+      ? tr('إخراج (console.log)', 'Output (console.log)')
+      : tr('إدخال / إخراج', 'I/O (print / input)');
+    $('execLegendDecision').textContent = isJs
+      ? tr('شرط if / else if', 'Decision (if / else if)')
+      : tr('شرط if / elif', 'Decision (if / elif)');
+    $('execLegendLoop').textContent = isJs
+      ? tr('حلقة for / for...of / while', 'Loop (for / for...of / while)')
+      : tr('حلقة for / while', 'Loop (for / while)');
 
     renderCancelBanner();
     renderCoverageBanner();
@@ -686,14 +968,21 @@
     $('execWritingLabel').textContent = tr('ساعدني أكتب', 'Help me write');
     $('execAnalyzeSelection').textContent = tr('حلّل التحديد', 'Analyze selection');
     if (!$('execWritingGuide').open) return;
+    const isJs = state.language === 'javascript';
     const diagnostic = state.diagnostic;
     let hint = tr('اكتب أمر واحد بكل سطر، وبعدين شوف خطوته بالمخطط.', 'Write one instruction per line, then find its step in the diagram.');
     if (state.sourceText.length < 128 && !state.sourceText.trim()) {
-      hint = tr('جرّب تكتب print("مرحبا")', 'Try typing print("Hello")');
-    } else if (diagnostic?.code.startsWith('MISSING_COLON')) {
+      hint = isJs
+        ? tr('جرّب تكتب console.log("مرحبا");', 'Try typing console.log("Hello");')
+        : tr('جرّب تكتب print("مرحبا")', 'Try typing print("Hello")');
+    } else if (!isJs && diagnostic?.code.startsWith('MISSING_COLON')) {
       hint = tr(`راجع السطر ${diagnostic.line}: شوف إذا يحتاج نقطتين : بالنهاية.`, `Check line ${diagnostic.line}: does it end with a colon :?`);
-    } else if (diagnostic?.code.includes('INDENT')) {
+    } else if (!isJs && diagnostic?.code.includes('INDENT')) {
       hint = tr(`راجع المسافة ببداية السطر ${diagnostic.line} وقارنها بالسطر اللي قبله.`, `Check the spaces at the start of line ${diagnostic.line} against the line above.`);
+    } else if (isJs && diagnostic?.category === 'syntax') {
+      hint = tr(`راجع السطر ${diagnostic.line}: تأكّد من الأقواس { } و( ) وإغلاق النصوص.`, `Check line ${diagnostic.line}: verify brackets { } / ( ) and closing quotes.`);
+    } else if (isJs && diagnostic?.category === 'unsupported') {
+      hint = tr('افتح «ما يدعمه تحليل JavaScript» أعلاه لمعرفة الصيغ المدعومة.', 'Open “What JavaScript analysis supports” above to see supported syntax.');
     } else if (diagnostic?.category === 'budget') {
       hint = tr('ظلّل دالة كاملة واضغط «حلّل التحديد».', 'Select one complete function, then choose “Analyze selection”.');
     }
@@ -852,6 +1141,7 @@
       `Showing ${fmtNum(units.length)} of ${fmtNum(state.outline.units.length)} complete units`
     );
 
+    const fnBadge = state.language === 'javascript' ? 'function' : 'def';
     const listEl = $('execScopeList');
     if (!units.length) {
       listEl.innerHTML = `<p class="exec-scope-empty">${esc(tr('لا توجد دالة أو منطقة تطابق البحث.', 'No function or region matches this filter.'))}</p>`;
@@ -860,13 +1150,14 @@
         const isCurrent = state.activeScope &&
           state.activeScope.startLine === u.startLine &&
           state.activeScope.endLine === u.endLine;
-        const badge = u.kind === 'function' ? 'def' : tr('مستوى أعلى', 'top-level');
+        const badge = u.kind === 'function' ? fnBadge : tr('مستوى أعلى', 'top-level');
         const title = u.kind === 'function'
           ? u.signature
           : tr('تعليمات المستوى الأعلى', 'Top-level statements');
+        const lineCount = u.lineCount || u.codeLines || (u.endLine - u.startLine + 1);
         const rangeTxt = tr(
-          `الأسطر ${fmtNum(u.startLine)}–${fmtNum(u.endLine)} (${fmtNum(u.lineCount)} سطر)`,
-          `lines ${fmtNum(u.startLine)}–${fmtNum(u.endLine)} (${fmtNum(u.lineCount)} lines)`
+          `الأسطر ${fmtNum(u.startLine)}–${fmtNum(u.endLine)} (${fmtNum(lineCount)} سطر)`,
+          `lines ${fmtNum(u.startLine)}–${fmtNum(u.endLine)} (${fmtNum(lineCount)} lines)`
         );
         return `<button type="button" class="exec-scope-item${isCurrent ? ' is-active' : ''}" data-unit-id="${esc(u.id)}" aria-pressed="${!!isCurrent}">
           <span class="exec-scope-item-head">
@@ -891,7 +1182,7 @@
     $('execApplyCustomScopeBtn').textContent = tr('تحليل النطاق المخصّص', 'Analyze snapped range');
   }
 
-  /* ---------- بطاقة التشخيص الواضحة (ميزانية | خطأ صياغة | صياغة Python غير مدعومة في v1) ---------- */
+  /* ---------- بطاقة التشخيص الواضحة (ميزانية | خطأ صياغة | صياغة غير مدعومة) ---------- */
   function renderDiagnosticCard() {
     const card = $('execDiagCard');
     if (!card) return;
@@ -901,15 +1192,21 @@
       return;
     }
     card.hidden = false;
-    card.className = `exec-diag-card panel is-${d.category}`;
+    const isJs = state.language === 'javascript';
+    const catClass = d.category === 'budget' || d.category === 'unsupported' ? d.category : 'syntax';
+    card.className = `exec-diag-card panel is-${catClass}`;
 
     let catLabel = '';
     if (d.category === 'budget') {
       catLabel = tr('تنبيه ميزانية الموارد والوضوح', 'Resource & Readability Budget');
     } else if (d.category === 'unsupported') {
-      catLabel = tr('صياغة Python صحيحة · خارج نطاق الإصدار الأول v1', 'Valid Python · Outside Execution View v1 Scope');
+      catLabel = isJs
+        ? tr('صياغة JavaScript غير مدعومة في التحليل الحالي', 'Unsupported JavaScript · Outside Execution View Scope')
+        : tr('صياغة Python صحيحة · خارج نطاق الإصدار الأول v1', 'Valid Python · Outside Execution View v1 Scope');
     } else {
-      catLabel = tr('خطأ في صياغة Python أو المسافات البادئة', 'Python Syntax or Indentation Error');
+      catLabel = isJs
+        ? tr('خطأ في صياغة JavaScript', 'JavaScript Syntax Error')
+        : tr('خطأ في صياغة Python أو المسافات البادئة', 'Python Syntax or Indentation Error');
     }
 
     $('execDiagBadge').textContent = catLabel;
@@ -964,8 +1261,9 @@
       stickyCode.textContent = `${prefix}: ${snippet}`;
       $('execStickyShowCodeBtn').hidden = false;
     } else {
+      const langLabel = getLangLabel();
       codeBadge.textContent = tr('اختر عقدة أو سطراً', 'Click a node or line');
-      stickyCode.textContent = tr('اضغط أي عقدة في المخطط لإبراز سطر الكود المقابل', 'Click any flowchart node to highlight its matching Python line');
+      stickyCode.textContent = tr('اضغط أي عقدة في المخطط لإبراز سطر الكود المقابل', `Click any flowchart node to highlight its matching ${langLabel} line`);
       $('execStickyShowCodeBtn').hidden = true;
     }
   }
@@ -1004,8 +1302,9 @@
     spacer.style.height = `${Math.max(1, total) * ROW_H}px`;
 
     if (total === 0) {
+      const langLabel = getLangLabel();
       rowsHost.style.transform = 'translateY(0px)';
-      rowsHost.innerHTML = `<div class="exec-inspector-empty">${esc(tr('لا توجد أسطر حالياً — اكتب أو الصق كود Python في المحرّر أعلاه.', 'No lines yet — type or paste Python code in the editor above.'))}</div>`;
+      rowsHost.innerHTML = `<div class="exec-inspector-empty">${esc(tr(`لا توجد أسطر حالياً — اكتب أو الصق كود ${langLabel} في المحرّر أعلاه.`, `No lines yet — type or paste ${langLabel} code in the editor above.`))}</div>`;
       return;
     }
 
@@ -1038,7 +1337,7 @@
       html.push(
         `<div class="${cls}" data-line="${lineNo}" style="height:${ROW_H}px">` +
           `<span class="exec-ln">${lineNo}</span>` +
-          `<span class="exec-lc">${highlightPythonLine(lines[idx])}</span>` +
+          `<span class="exec-lc">${highlightCodeLine(lines[idx], state.language)}</span>` +
           pillHtml +
         `</div>`
       );
@@ -1236,7 +1535,7 @@
         'text-anchor': 'middle'
       });
       titleTxt.textContent = node.kind === 'func_end'
-        ? tr('نهاية الدالة', 'End def')
+        ? tr('نهاية الدالة', state.language === 'javascript' ? 'End function' : 'End def')
         : (isEn() ? node.labelEn : node.labelAr);
       g.appendChild(titleTxt);
     } else {
@@ -1387,6 +1686,7 @@
     const emptyEl = $('execEmptyState');
     if (!host || !emptyEl) return;
 
+    const langLabel = getLangLabel();
     if (!graph) {
       host.innerHTML = '';
       emptyEl.hidden = false;
@@ -1394,7 +1694,7 @@
         ? tr('اختر دالة أو منطقة من بطاقة النطاق أعلاه لعرض مخطط سير التنفيذ الخاص بها.', 'Select a function or region in the Scope Picker above to render its flowchart.')
         : state.diagnostic
           ? tr('أصلح الملاحظة الموضّحة أعلاه أو اختر دالة أخرى لإعادة رسم المخطط.', 'Resolve the diagnostic above or pick another scope to render the flowchart.')
-          : tr('الصق كود Python أو اختر أحد الأمثلة التمهيدية الأربعة لعرض مخطط سير التنفيذ.', 'Paste Python code or choose one of the 4 starter examples to visualize its control flow.');
+          : tr(`الصق كود ${langLabel} أو اختر أحد الأمثلة التمهيدية الأربعة لعرض مخطط سير التنفيذ.`, `Paste ${langLabel} code or choose one of the 4 starter examples to visualize its control flow.`);
       renderGraphMeta();
       return;
     }
@@ -1413,7 +1713,7 @@
       width: Math.round(layout.width * state.zoom),
       height: Math.round(layout.height * state.zoom),
       role: 'group',
-      'aria-label': tr('مخطط سير تنفيذ كود Python', 'Python control-flow diagram')
+      'aria-label': tr(`مخطط سير تنفيذ كود ${langLabel}`, `${langLabel} control-flow diagram`)
     });
 
     /* رؤوس الأسهم */
@@ -1624,7 +1924,8 @@
 
   function updateSvgTranslationsInPlace() {
     if (!state.graph || !$('execSvg')) return;
-    $('execSvg').setAttribute('aria-label', tr('مخطط سير تنفيذ كود Python', 'Python control-flow diagram'));
+    const langLabel = getLangLabel();
+    $('execSvg').setAttribute('aria-label', tr(`مخطط سير تنفيذ كود ${langLabel}`, `${langLabel} control-flow diagram`));
 
     for (const c of state.graph.containers) {
       const hdr = $('execSvg').querySelector(`.exec-container[data-container-id="${c.id}"] .exec-container-header`);
@@ -1649,7 +1950,9 @@
       el.setAttribute('aria-label', buildNodeAriaLabel(n));
       const pillTxt = el.querySelector('.exec-node-pill-text');
       if (pillTxt) {
-        pillTxt.textContent = n.kind === 'func_end' ? tr('نهاية الدالة', 'End def') : (isEn() ? n.labelEn : n.labelAr);
+        pillTxt.textContent = n.kind === 'func_end'
+          ? tr('نهاية الدالة', state.language === 'javascript' ? 'End function' : 'End def')
+          : (isEn() ? n.labelEn : n.labelAr);
       }
       const subTxt = el.querySelector('.exec-node-sub');
       if (subTxt) {
@@ -1826,21 +2129,74 @@
     renderGraphProgressive(state.graph);
   }
 
-  /* ---------- أوامر اختيار الأمثلة والنطاقات ---------- */
+  /* ---------- أوامر اختيار اللغة والأمثلة والنطاقات ---------- */
   function loadStarterExample(exampleId) {
-    const ex = STARTER_EXAMPLES.find(item => item.id === exampleId) || STARTER_EXAMPLES[0];
+    const examples = getExamples();
+    const ex = examples.find(item => item.id === exampleId) || examples[0] || { id: '', code: '' };
     state.starterId = ex.id;
     state.sourceText = ex.code;
+    state.lines = ex.code.replace(/\r\n?/g, '\n').split('\n');
+    state.bytes = utf8ByteLength(ex.code);
     state.activeScope = null;
     state.fullFitsBudget = true;
+    state.outline = null;
+    state.coverage = null;
+    state.diagnostic = null;
+    state.needsScopeReason = null;
+    state.scopeCardOpen = false;
     state.collapsedContainers.clear();
     state.selectedNodeId = null;
+    state.highlightStart = null;
+    state.highlightEnd = null;
+    state.errorLine = null;
     state.outOfScopeCandidate = null;
     state.scopeFilter = '';
     state.zoomMode = 'auto';
+    if ($('execSelectionStatus')) $('execSelectionStatus').textContent = '';
     if ($('execCodeInput')) $('execCodeInput').value = ex.code;
     renderChromeText();
     runAnalysisJob();
+  }
+
+  function setLanguage(nextLang, opts) {
+    const options = opts || {};
+    const normalized = normalizeLang(nextLang);
+    if (normalized === state.language && !options.force) return;
+
+    if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; }
+    cancelCurrentJob(false);
+
+    state.language = normalized;
+    saveLang(normalized);
+
+    /* مسح أي بقايا من المخطط أو التشخيص أو النطاق أو المؤشرات قبل تحميل أمثلة اللغة الجديدة */
+    state.graph = null;
+    state.lastLayout = null;
+    state.activeScope = null;
+    state.fullFitsBudget = true;
+    state.outline = null;
+    state.coverage = null;
+    state.diagnostic = null;
+    state.needsScopeReason = null;
+    state.scopeCardOpen = false;
+    state.scopeFilter = '';
+    state.collapsedContainers.clear();
+    state.selectedNodeId = null;
+    state.highlightStart = null;
+    state.highlightEnd = null;
+    state.errorLine = null;
+    state.outOfScopeCandidate = null;
+    state.cancelledNotice = false;
+    state.zoomMode = 'auto';
+    nodeDomMap.clear();
+    edgeDomMap.clear();
+    lineToNodeMap.clear();
+    if ($('execSvgHost')) $('execSvgHost').innerHTML = '';
+    if ($('execSelectionStatus')) $('execSelectionStatus').textContent = '';
+    if ($('execJsSupport') && normalized !== 'javascript') $('execJsSupport').open = false;
+
+    const firstEx = getExamples(normalized)[0];
+    loadStarterExample(firstEx ? firstEx.id : '');
   }
 
   function applySelectedScope(scopeObj) {
@@ -1915,6 +2271,33 @@
     const view = $('executionView');
     if (!view) return;
 
+    /* مبدّل اللغة (Python / JavaScript) بالنقر والكيبورد */
+    const langSwitch = $('execLangSwitch');
+    if (langSwitch) {
+      langSwitch.addEventListener('click', e => {
+        const btn = e.target.closest('[data-exec-lang]');
+        if (!btn) return;
+        setLanguage(btn.dataset.execLang);
+      });
+
+      langSwitch.addEventListener('keydown', e => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+        const btns = Array.from(langSwitch.querySelectorAll('[data-exec-lang]'));
+        const idx = btns.indexOf(document.activeElement);
+        if (idx < 0) return;
+        e.preventDefault();
+        const rtl = !isEn();
+        let next = idx;
+        if (e.key === 'Home') next = 0;
+        else if (e.key === 'End') next = btns.length - 1;
+        else {
+          const dir = (e.key === 'ArrowRight' ? 1 : -1) * (rtl ? -1 : 1);
+          next = (idx + dir + btns.length) % btns.length;
+        }
+        btns[next].focus();
+      });
+    }
+
     /* الأمثلة التمهيدية + التنقّل بالأسهم */
     $('execStarterPills').addEventListener('click', e => {
       const btn = e.target.closest('[data-starter]');
@@ -1941,7 +2324,8 @@
     });
 
     $('execResetBtn').addEventListener('click', () => {
-      loadStarterExample(state.starterId || STARTER_EXAMPLES[0].id);
+      const firstEx = getExamples()[0];
+      loadStarterExample(state.starterId || (firstEx ? firstEx.id : ''));
     });
 
     $('execClearBtn').addEventListener('click', () => {
@@ -2054,7 +2438,7 @@
         return;
       }
       if (!state.outline && state.bytes <= BUDGETS.MAX_INPUT_BYTES) {
-        state.outline = scanOutline(state.sourceText);
+        state.outline = getOutlineForCurrentLanguage(state.sourceText);
       }
       state.scopeCardOpen = !state.scopeCardOpen;
       renderScopeCard();
@@ -2062,7 +2446,7 @@
 
     $('execChangeScopeBtn').addEventListener('click', () => {
       if (!state.outline && state.bytes <= BUDGETS.MAX_INPUT_BYTES) {
-        state.outline = scanOutline(state.sourceText);
+        state.outline = getOutlineForCurrentLanguage(state.sourceText);
       }
       state.scopeCardOpen = true;
       renderScopeCard();
@@ -2135,7 +2519,7 @@
     });
 
     $('execApplyCustomScopeBtn').addEventListener('click', () => {
-      if (!state.outline) state.outline = scanOutline(state.sourceText);
+      if (!state.outline) state.outline = getOutlineForCurrentLanguage(state.sourceText);
       const snapped = snapCustomRange(
         state.outline,
         $('execCustomStart').value,
@@ -2165,7 +2549,7 @@
 
     $('execDiagScopeBtn').addEventListener('click', () => {
       if (!state.outline && state.bytes <= BUDGETS.MAX_INPUT_BYTES) {
-        state.outline = scanOutline(state.sourceText);
+        state.outline = getOutlineForCurrentLanguage(state.sourceText);
       }
       state.scopeCardOpen = true;
       renderScopeCard();
@@ -2355,6 +2739,7 @@
   window.khatwaExecView = {
     getState() {
       return {
+        language: state.language,
         starterId: state.starterId,
         totalLines: state.sourceText === '' ? 0 : state.lines.length,
         bytes: state.bytes,
@@ -2374,6 +2759,8 @@
         renderedSvgNodes: nodeDomMap.size
       };
     },
+    setLanguage(lang) { setLanguage(lang); },
+    highlightCodeLine(line, lang) { return highlightCodeLine(line, lang); },
     setCode(code, opts) {
       const options = opts || {};
       state.starterId = '';

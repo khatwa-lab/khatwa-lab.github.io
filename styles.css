@@ -2805,3 +2805,111 @@ html.i18n-pending body{visibility:hidden;animation:i18n-reveal 0s 2.5s forwards}
 .collection-vars{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-block:12px}
 
 .collection-code .code-line{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* ---------- مبدّل لغة التحليل (Python / JavaScript) وقسم «ما يدعمه تحليل JavaScript» ---------- */
+.exec-lang-switch{
+  display:inline-flex;
+  align-items:stretch;
+  border:1.5px solid var(--line2);
+  border-radius:8px;
+  background:var(--sunk);
+  overflow:hidden;
+  max-width:100%;
+  flex:none;
+}
+.exec-lang-btn{
+  border:0;
+  min-height:44px;
+  padding:0 13px;
+  background:transparent;
+  color:var(--ink2);
+  font:600 12.5px var(--mono);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  white-space:nowrap;
+  transition:background-color .15s,color .15s;
+}
+.exec-lang-btn+.exec-lang-btn{border-inline-start:1px solid var(--line2)}
+.exec-lang-btn:hover{background:var(--card);color:var(--ink)}
+.exec-lang-btn:focus-visible{
+  outline:2.5px solid var(--ink);
+  outline-offset:-3px;
+  position:relative;
+  z-index:1;
+}
+.exec-lang-check{
+  display:none;
+  font-weight:700;
+  line-height:1;
+}
+.exec-lang-btn.is-active,
+.exec-lang-btn[aria-pressed="true"]{
+  background:var(--clay);
+  color:var(--on-accent);
+  font-weight:700;
+  box-shadow:inset 0 -2.5px 0 var(--ink);
+}
+.exec-lang-btn.is-active .exec-lang-check,
+.exec-lang-btn[aria-pressed="true"] .exec-lang-check{
+  display:inline;
+}
+
+.exec-js-support{
+  border-top:1px solid var(--line);
+  padding-top:10px;
+  min-width:0;
+}
+.exec-js-support summary{
+  list-style:none;
+  cursor:pointer;
+}
+.exec-js-support summary::-webkit-details-marker{display:none}
+.exec-js-support[open] .chev{transform:rotate(180deg)}
+.exec-js-support-body{
+  margin-top:8px;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+.exec-js-support-col{
+  padding:10px 12px;
+  border-radius:8px;
+  border:1px solid var(--line2);
+  background:var(--stage);
+  min-width:0;
+}
+.exec-js-support-col.is-supported{
+  border-inline-start:3px solid var(--olive);
+  background:var(--olive-soft);
+}
+.exec-js-support-col.is-rejected{
+  border-inline-start:3px solid var(--ochre);
+  background:var(--ochre-soft);
+}
+.exec-js-support-col strong{
+  display:block;
+  font:700 12.5px/1.35 var(--head);
+  color:var(--ink);
+  margin-bottom:4px;
+}
+.exec-js-support-col p{
+  margin:0;
+  font-size:12.5px;
+  line-height:1.6;
+  color:var(--ink2);
+  overflow-wrap:anywhere;
+}
+
+@media(max-width:640px){
+  .exec-js-support-body{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:420px){
+  .exec-head-tools{width:100%}
+  .exec-lang-switch{width:100%}
+  .exec-lang-btn{flex:1 1 0;padding:0 10px;font-size:12px}
+  .exec-stats-badge{max-width:100%;overflow-wrap:anywhere}
+  .exec-scope-btn{flex:1 1 auto}
+}
+

@@ -113,7 +113,7 @@
       </button>
       <button class="mode-tab" id="navExecBtn" type="button" data-view="exec">
         <span id="navExecLabel">مسار التنفيذ</span>
-        <span class="mode-pill" dir="ltr">Python</span>
+        <span class="mode-pill" id="navExecPill" dir="ltr">Python</span>
       </button>
     </nav>
 
@@ -317,15 +317,36 @@
       <div class="exec-head panel">
         <div class="exec-head-top">
           <div class="exec-head-copy">
-            <div class="eyebrow" id="execEyebrow">تحليل ساكن محلي 100% · Python فقط · لا يُنفَّذ الكود ولا يُرسل لأي خادم</div>
+            <div class="eyebrow" id="execEyebrow">تحليل ساكن محلي 100% · Python · لا يُنفَّذ الكود ولا يُرسل لأي خادم</div>
             <h2 id="execTitle" tabindex="-1">مسار التنفيذ التفاعلي (Python)</h2>
-            <p id="execSub">اختر مثالاً تمهيدياً أو الصق كود Python لاستكشاف مخطط سير التنفيذ وربط كل عقدة بأسطر الكود المقابلة.</p>
+            <p id="execSub">ابدأ بمثال. اضغط على أي خطوة بالمخطط حتى تشوف سطرها.</p>
           </div>
           <div class="exec-head-tools">
+            <div class="exec-lang-switch" id="execLangSwitch" role="group" aria-label="لغة التحليل">
+              <button class="exec-lang-btn is-active" id="execLangPython" type="button" data-exec-lang="python" aria-pressed="true" dir="ltr"><span class="exec-lang-check" aria-hidden="true">✓</span><span>Python</span></button>
+              <button class="exec-lang-btn" id="execLangJs" type="button" data-exec-lang="javascript" aria-pressed="false" dir="ltr"><span class="exec-lang-check" aria-hidden="true">✓</span><span>JavaScript</span></button>
+            </div>
             <span class="exec-stats-badge" id="execStatsBadge" role="status">الأسطر: 6 · الحجم: 0.2 KB</span>
             <button class="btn btn-soft exec-scope-btn" id="execScopeToggleBtn" type="button" aria-expanded="false" aria-controls="execScopeCard">النطاق: الكل</button>
           </div>
         </div>
+
+        <details class="exec-js-support" id="execJsSupport" hidden>
+          <summary class="disclosure-bar" id="execJsSupportToggle">
+            <span id="execJsSupportLabel">ما يدعمه تحليل JavaScript</span>
+            <i class="chev" aria-hidden="true">▾</i>
+          </summary>
+          <div class="exec-js-support-body">
+            <div class="exec-js-support-col is-supported">
+              <strong id="execJsSupportedTitle">المدعوم</strong>
+              <p id="execJsSupportedList"></p>
+            </div>
+            <div class="exec-js-support-col is-rejected">
+              <strong id="execJsRejectedTitle">غير المدعوم (يُرفض برسالة واضحة ورقم السطر)</strong>
+              <p id="execJsRejectedList"></p>
+            </div>
+          </div>
+        </details>
 
         <div class="exec-starters-bar">
           <span class="flow-picker-label" id="execStartersLabel">أمثلة تمهيدية للمبتدئين:</span>
