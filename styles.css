@@ -363,7 +363,8 @@ body.is-playing .flow-arrow,body.is-playing .motion-line:after,body.is-playing .
 
 @media(max-width:600px){
   .app-shell{padding-inline:14px;padding-bottom:24px}
-  .topbar{min-height:58px;padding-block:6px}
+  .topbar{min-height:58px;padding-block:6px;flex-wrap:wrap;row-gap:6px}
+  .top-tools{flex-wrap:wrap;max-width:100%;margin-inline-start:auto}
   .top-meta{display:none}
   .brand-icon{width:36px;height:36px;font-size:19px}
   .brand b{font-size:19px}
