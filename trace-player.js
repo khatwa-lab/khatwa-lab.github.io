@@ -1,0 +1,1256 @@
+/* خُطوة — واجهة «محاكي الكود» (JavaScript Trace Player UI) */
+(function khatwaTracePlayerFactory(globalScope) {
+  'use strict';
+
+  const isNode = typeof module !== 'undefined' && !!module.exports && typeof require === 'function';
+  const UI_TIMEOUT_MS = 5000;
+
+  const STARTER_EXAMPLES = Object.freeze([
+    {
+      id: 'vars-io',
+      num: '01',
+      title: { ar: 'المتغيرات والإخراج', en: 'Variables & Output' },
+      desc: {
+        ar: 'تتبّع تغيّر المتغيرات قبل وبعد كل جملة مع طباعة الناتج في وقته.',
+        en: 'Watch variables change before and after each statement and see output at the exact line.'
+      },
+      code: [
+        'let score = 8;',
+        'score = score + 4;',
+        'const total = score * 2;',
+        'console.log(total);'
+      ].join('\n')
+    },
+    {
+      id: 'branch-if',
+      num: '02',
+      title: { ar: 'قرار النجاح if / else', en: 'Pass or Retry if / else' },
+      desc: {
+        ar: 'اختيار المسار الصحيح وتحديث المتغير حسب تحقق الشرط.',
+        en: 'Follow the matching branch and observe how variables update.'
+      },
+      code: [
+        'const grade = 72;',
+        'let badge = "";',
+        'if (grade >= 50) {',
+        '  badge = "Pass";',
+        '} else {',
+        '  badge = "Retry";',
+        '}',
+        'console.log(badge);'
+      ].join('\n')
+    },
+    {
+      id: 'array-map',
+      num: '03',
+      title: { ar: 'المصفوفات والقاموس Map', en: 'Arrays & Map' },
+      desc: {
+        ar: 'عرض خلايا المصفوفة ومفاتيح القاموس وقيمها خطوة بخطوة.',
+        en: 'Inspect indexed array cells and Map key-value entries step by step.'
+      },
+      code: [
+        'const scores = [10, 25];',
+        'scores[2] = 40;',
+        'const grades = new Map();',
+        'grades.set("sara", 95);',
+        'grades.set("ali", 82);',
+        'console.log(grades.get("sara"));'
+      ].join('\n')
+    },
+    {
+      id: 'fn-loop',
+      num: '04',
+      title: { ar: 'دالة وحلقة for', en: 'Function & for Loop' },
+      desc: {
+        ar: 'تتبّع مستوى الاستدعاء (depth) وتكرار الحلقة وقيمة return.',
+        en: 'Track call depth, loop iterations, and the returned value.'
+      },
+      code: [
+        'function sumTo(n) {',
+        '  let total = 0;',
+        '  for (let i = 1; i <= n; i++) {',
+        '    total = total + i;',
+        '  }',
+        '  return total;',
+        '}',
+        'const result = sumTo(3);',
+        'console.log(result);'
+      ].join('\n')
+    }
+  ]);
+
+  /* ---------- أدوات التهريب والتلوين الخفيف (مطابق لأسلوب highlightJavaScriptLine في execution-view.js) ---------- */
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  const JS_KW = new Set([
+    'const', 'let', 'var', 'function', 'return', 'if', 'else', 'for', 'of', 'in',
+    'while', 'do', 'break', 'continue', 'switch', 'case', 'default', 'try', 'catch',
+    'finally', 'throw', 'new', 'typeof', 'void', 'delete', 'class', 'extends', 'super',
+    'this', 'import', 'export', 'from', 'as', 'async', 'await', 'yield', 'with',
+    'debugger', 'instanceof'
+  ]);
+  const JS_BOOL = new Set(['true', 'false', 'null', 'undefined', 'NaN', 'Infinity']);
+  const JS_BUILTIN = new Set([
+    'console', 'log', 'Map', 'Math', 'Number', 'String', 'Boolean', 'Array',
+    'Object', 'JSON', 'parseInt', 'parseFloat', 'isNaN', 'Set'
+  ]);
+
+  function highlightJavaScriptLine(rawLine) {
+    const line = String(rawLine == null ? '' : rawLine);
+    let out = '';
+    let i = 0;
+    const n = line.length;
+    while (i < n) {
+      const ch = line[i];
+      if (ch === '/' && line[i + 1] === '/') {
+        out += `<span class="exec-tok-comment">${esc(line.slice(i))}</span>`;
+        break;
+      }
+      if (ch === '/' && line[i + 1] === '*') {
+        const endIdx = line.indexOf('*/', i + 2);
+        const j = endIdx === -1 ? n : endIdx + 2;
+        out += `<span class="exec-tok-comment">${esc(line.slice(i, j))}</span>`;
+        i = j;
+        continue;
+      }
+      if (ch === '"' || ch === "'" || ch === '`') {
+        let j = i + 1;
+        while (j < n) {
+          if (line[j] === '\\') { j += 2; continue; }
+          if (line[j] === ch) { j++; break; }
+          j++;
+        }
+        out += `<span class="str">${esc(line.slice(i, j))}</span>`;
+        i = j;
+        continue;
+      }
+      const code = ch.charCodeAt(0);
+      if (code >= 48 && code <= 57) {
+        let j = i + 1;
+        while (j < n && /[0-9a-fA-FxXbBoO._]/.test(line[j])) j++;
+        out += `<span class="num">${esc(line.slice(i, j))}</span>`;
+        i = j;
+        continue;
+      }
+      if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code === 95 || code === 36 || code >= 0x80) {
+        let j = i + 1;
+        while (j < n) {
+          const c2 = line.charCodeAt(j);
+          if ((c2 >= 65 && c2 <= 90) || (c2 >= 97 && c2 <= 122) || (c2 >= 48 && c2 <= 57) || c2 === 95 || c2 === 36 || c2 >= 0x80) j++;
+          else break;
+        }
+        const word = line.slice(i, j);
+        if (JS_BOOL.has(word)) out += `<span class="bool">${esc(word)}</span>`;
+        else if (JS_KW.has(word)) out += `<span class="kw">${esc(word)}</span>`;
+        else if (JS_BUILTIN.has(word)) out += `<span class="fn">${esc(word)}</span>`;
+        else out += esc(word);
+        i = j;
+        continue;
+      }
+      out += esc(ch);
+      i++;
+    }
+    return out || '&nbsp;';
+  }
+
+  /* ---------- فحص وتصنيف كائنات وصف القيم الواردة من trace-worker.js ---------- */
+  function compactValueText(val) {
+    if (val === null) return 'null';
+    if (val === undefined) return 'undefined';
+    const t = typeof val;
+    if (t === 'string') {
+      if (/^\[(NaN|Infinity|-Infinity|Getter|Circular|MaxDepth|Symbol|BigInt|Function(?:: .+)?)\]$/.test(val)) {
+        return val;
+      }
+      return JSON.stringify(val);
+    }
+    if (t === 'number' || t === 'boolean') return String(val);
+    if (Array.isArray(val)) {
+      const preview = val.slice(0, 6).map(compactValueText).join(', ');
+      return '[' + preview + (val.length > 6 ? ', …' : '') + ']';
+    }
+    if (t === 'object') {
+      if (val.__type === 'uninitialized') return '—';
+      if (val.__type === 'undefined') return 'undefined';
+      if (val.__type === 'empty') return 'empty';
+      if (val.__type === 'Array') {
+        const items = Array.isArray(val.items) ? val.items : [];
+        const preview = items.slice(0, 5).map(compactValueText).join(', ');
+        return `Array(${val.length ?? items.length}) [${preview}${val.truncated || items.length > 5 ? ', …' : ''}]`;
+      }
+      if (val.__type === 'Map') {
+        const size = typeof val.size === 'number' ? val.size : (Array.isArray(val.entries) ? val.entries.length : 0);
+        return `Map(${size})`;
+      }
+      const keys = Object.keys(val).filter(k => k !== '__truncatedKeys');
+      const preview = keys.slice(0, 4).map(k => `${k}: ${compactValueText(val[k])}`).join(', ');
+      return '{' + preview + (keys.length > 4 || val.__truncatedKeys ? ', …' : '') + '}';
+    }
+    return String(val);
+  }
+
+  function describeValue(val) {
+    if (val === null) {
+      return { kind: 'null', text: 'null' };
+    }
+    if (val === undefined) {
+      return { kind: 'undefined', text: 'undefined' };
+    }
+    const t = typeof val;
+    if (t === 'string') {
+      if (/^\[(NaN|Infinity|-Infinity|Getter|Circular|MaxDepth|Symbol|BigInt|Function(?:: .+)?)\]$/.test(val)) {
+        return { kind: 'special', text: val };
+      }
+      return { kind: 'primitive', text: JSON.stringify(val), raw: val };
+    }
+    if (t === 'number' || t === 'boolean') {
+      return { kind: 'primitive', text: String(val), raw: val };
+    }
+    if (Array.isArray(val)) {
+      return {
+        kind: 'array',
+        length: val.length,
+        items: val.map((item, idx) => ({ index: idx, text: compactValueText(item) })),
+        truncated: false,
+        remaining: 0,
+        text: compactValueText(val)
+      };
+    }
+    if (t === 'object') {
+      if (val.__type === 'uninitialized') {
+        return { kind: 'uninitialized', text: '—' };
+      }
+      if (val.__type === 'undefined') {
+        return { kind: 'undefined', text: 'undefined' };
+      }
+      if (val.__type === 'empty') {
+        return { kind: 'empty', text: 'empty' };
+      }
+      if (val.__type === 'Array') {
+        const rawItems = Array.isArray(val.items) ? val.items : [];
+        const totalLen = typeof val.length === 'number' ? val.length : rawItems.length;
+        return {
+          kind: 'array',
+          length: totalLen,
+          items: rawItems.map((item, idx) => ({ index: idx, text: compactValueText(item) })),
+          truncated: !!val.truncated || totalLen > rawItems.length,
+          remaining: Math.max(0, totalLen - rawItems.length),
+          text: compactValueText(val)
+        };
+      }
+      if (val.__type === 'Map') {
+        const rawEntries = Array.isArray(val.entries) ? val.entries : [];
+        const totalSize = typeof val.size === 'number' ? val.size : rawEntries.length;
+        return {
+          kind: 'map',
+          size: totalSize,
+          entries: rawEntries.map(pair => ({
+            key: compactValueText(Array.isArray(pair) ? pair[0] : undefined),
+            value: compactValueText(Array.isArray(pair) ? pair[1] : undefined)
+          })),
+          truncated: !!val.truncated || totalSize > rawEntries.length,
+          remaining: Math.max(0, totalSize - rawEntries.length),
+          text: compactValueText(val)
+        };
+      }
+      const keys = Object.keys(val).filter(k => k !== '__truncatedKeys');
+      const remaining = typeof val.__truncatedKeys === 'number' ? val.__truncatedKeys : 0;
+      return {
+        kind: 'object',
+        size: keys.length + remaining,
+        entries: keys.map(k => ({ key: k, value: compactValueText(val[k]) })),
+        truncated: remaining > 0,
+        remaining,
+        text: compactValueText(val)
+      };
+    }
+    return { kind: 'primitive', text: String(val) };
+  }
+
+  /* ---------- التحقق الصارم من رسائل Worker وتحويلها إلى حالة آمنة ---------- */
+  function makeInternalError(code, ar, en, line) {
+    return {
+      status: 'error',
+      steps: [],
+      truncated: false,
+      diagnostic: {
+        category: 'runtime',
+        code: code || 'TRACE_INTERNAL_ERROR',
+        line: Math.max(1, Number(line) || 1),
+        col: 1,
+        messageAr: ar,
+        messageEn: en,
+        hintAr: 'جرّب إعادة التشغيل أو التحقق من الكود.',
+        hintEn: 'Try running again or review your code.'
+      }
+    };
+  }
+
+  function normalizeDiagnostic(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    return {
+      category: typeof raw.category === 'string' ? raw.category : 'runtime',
+      code: typeof raw.code === 'string' ? raw.code : 'TRACE_ERROR',
+      line: Math.max(1, Number.isFinite(Number(raw.line)) ? Math.floor(Number(raw.line)) : 1),
+      col: Math.max(1, Number.isFinite(Number(raw.col)) ? Math.floor(Number(raw.col)) : 1),
+      messageAr: typeof raw.messageAr === 'string' && raw.messageAr ? raw.messageAr : 'حدث خطأ أثناء تنفيذ الكود.',
+      messageEn: typeof raw.messageEn === 'string' && raw.messageEn ? raw.messageEn : 'An error occurred while running the code.',
+      hintAr: typeof raw.hintAr === 'string' ? raw.hintAr : '',
+      hintEn: typeof raw.hintEn === 'string' ? raw.hintEn : '',
+      measured: raw.measured,
+      limit: raw.limit
+    };
+  }
+
+  const VALID_STATUSES = new Set(['ok', 'truncated', 'error']);
+  const VALID_EVENTS = new Set(['line', 'call', 'return', 'output', 'error']);
+
+  function normalizeWorkerResponse(rawMsg) {
+    if (!rawMsg || typeof rawMsg !== 'object') {
+      return makeInternalError(
+        'TRACE_INVALID_MESSAGE',
+        'استلمت الواجهة رسالة غير متوقعة من محرّك التتبّع.',
+        'Received an unexpected message from the trace worker.'
+      );
+    }
+    const res = rawMsg.result;
+    if (!res || typeof res !== 'object' || !VALID_STATUSES.has(res.status) || !Array.isArray(res.steps)) {
+      return makeInternalError(
+        'TRACE_INVALID_PAYLOAD',
+        'بنية نتيجة محرّك التتبّع غير صالحة أو غير مكتملة.',
+        'Trace worker returned an invalid or incomplete payload.'
+      );
+    }
+    const steps = [];
+    for (let i = 0; i < res.steps.length; i++) {
+      const s = res.steps[i];
+      if (!s || typeof s !== 'object' || !VALID_EVENTS.has(s.event)) {
+        return makeInternalError(
+          'TRACE_INVALID_STEP',
+          'بنية إحدى خطوات التتبّع غير صالحة.',
+          'Trace worker returned a malformed step entry.'
+        );
+      }
+      const rawVars = Array.isArray(s.vars) ? s.vars : [];
+      const vars = [];
+      for (let j = 0; j < rawVars.length; j++) {
+        const v = rawVars[j];
+        if (!v || typeof v !== 'object' || typeof v.name !== 'string') continue;
+        vars.push({
+          name: v.name,
+          scope: typeof v.scope === 'string' && v.scope ? v.scope : 'global',
+          before: v.before,
+          after: v.after,
+          changed: !!v.changed
+        });
+      }
+      steps.push({
+        n: Number.isFinite(Number(s.n)) ? Number(s.n) : (i + 1),
+        line: Math.max(1, Number.isFinite(Number(s.line)) ? Math.floor(Number(s.line)) : 1),
+        col: Math.max(1, Number.isFinite(Number(s.col)) ? Math.floor(Number(s.col)) : 1),
+        event: s.event,
+        depth: Math.max(0, Number.isFinite(Number(s.depth)) ? Math.floor(Number(s.depth)) : 0),
+        vars,
+        output: typeof s.output === 'string' ? s.output : undefined,
+        fn: typeof s.fn === 'string' ? s.fn : undefined,
+        value: Object.prototype.hasOwnProperty.call(s, 'value') ? s.value : undefined
+      });
+    }
+    const diagnostic = normalizeDiagnostic(res.reason || res.diagnostic);
+    return {
+      status: res.status,
+      steps,
+      truncated: !!res.truncated || res.status === 'truncated',
+      diagnostic
+    };
+  }
+
+  /* ---------- تحويل trace إلى حالة مشهد خطوة واحدة للواجهة ---------- */
+  function buildStepViewModel(normalizedTrace, stepIndex, sourceText) {
+    const trace = normalizedTrace || { status: 'ok', steps: [], truncated: false, diagnostic: null };
+    const steps = Array.isArray(trace.steps) ? trace.steps : [];
+    const lines = String(sourceText || '').replace(/\r\n?/g, '\n').split('\n');
+
+    if (!steps.length) {
+      return {
+        hasSteps: false,
+        stepIndex: -1,
+        stepNumber: 0,
+        totalSteps: 0,
+        line: trace.diagnostic ? trace.diagnostic.line : 1,
+        col: trace.diagnostic ? trace.diagnostic.col : 1,
+        event: null,
+        depth: 0,
+        fn: null,
+        returnValue: null,
+        lineCode: '',
+        vars: [],
+        outputs: [],
+        truncated: !!trace.truncated,
+        diagnostic: trace.diagnostic || null
+      };
+    }
+
+    const clamped = Math.max(0, Math.min(steps.length - 1, Number(stepIndex) || 0));
+    const cur = steps[clamped];
+
+    // تجميع المخرجات حتى الخطوة الحالية فقط (لا يظهر أي ناتج قبل سطر الطباعة)
+    const outputs = [];
+    let activeFn = cur.fn || null;
+    for (let i = 0; i <= clamped; i++) {
+      const st = steps[i];
+      if (st.event === 'output' && typeof st.output === 'string') {
+        outputs.push({ n: st.n, line: st.line, text: st.output });
+      }
+      if (st.event === 'call' && st.fn) {
+        activeFn = st.fn;
+      } else if (st.depth === 0) {
+        activeFn = null;
+      }
+    }
+
+    const vars = (cur.vars || []).map(v => {
+      const before = describeValue(v.before);
+      const after = describeValue(v.after);
+      return {
+        name: v.name,
+        scope: v.scope,
+        changed: !!v.changed,
+        isPending: after.kind === 'uninitialized',
+        before,
+        after
+      };
+    });
+
+    const lineCode = lines[cur.line - 1] !== undefined ? lines[cur.line - 1].trim() : '';
+
+    return {
+      hasSteps: true,
+      stepIndex: clamped,
+      stepNumber: clamped + 1,
+      totalSteps: steps.length,
+      line: cur.line,
+      col: cur.col,
+      event: cur.event,
+      depth: cur.depth,
+      fn: activeFn,
+      returnValue: cur.event === 'return' ? describeValue(cur.value) : null,
+      lineCode,
+      vars,
+      outputs,
+      truncated: !!trace.truncated,
+      diagnostic: trace.diagnostic || null
+    };
+  }
+
+  /* ---------- واجهة المتصفح ---------- */
+  function initBrowserUI() {
+    if (typeof document === 'undefined') return null;
+    const $ = id => document.getElementById(id);
+    const rootView = $('tracePlayerView');
+    const navBtn = $('navTraceBtn');
+    if (!rootView || !navBtn) return null;
+
+    const getLang = () => (document.documentElement.lang === 'en' ? 'en' : 'ar');
+    const tr = (ar, en) => (getLang() === 'en' ? en : ar);
+    const prefersReducedMotion = () =>
+      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const state = {
+      active: false,
+      activeExampleId: STARTER_EXAMPLES[0].id,
+      source: STARTER_EXAMPLES[0].code,
+      trace: null,
+      stepIndex: 0,
+      playing: false,
+      playTimer: null,
+      speedMs: 800,
+      worker: null,
+      workerReady: false,
+      workerLoading: false,
+      reqSeq: 0,
+      pendingReqId: null,
+      watchdogTimer: null,
+      stats: {
+        workerCreated: 0,
+        workerTerminated: 0,
+        lastTerminateReason: '',
+        lastBootMs: null
+      }
+    };
+
+    function clearWatchdog() {
+      if (state.watchdogTimer) {
+        clearTimeout(state.watchdogTimer);
+        state.watchdogTimer = null;
+      }
+    }
+
+    function stopAutoPlay() {
+      state.playing = false;
+      if (state.playTimer) {
+        clearInterval(state.playTimer);
+        state.playTimer = null;
+      }
+      updatePlayButtonLabel();
+    }
+
+    function setEngineBadge(kind, arText, enText) {
+      const badge = $('tpEngineStatus');
+      const mark = $('tpEngineMark');
+      const txt = $('tpEngineText');
+      if (!badge || !mark || !txt) return;
+      badge.className = 'tp-engine-badge' + (kind ? ' is-' + kind : '');
+      mark.textContent = kind === 'ready' ? '✓' : (kind === 'loading' ? '◌' : (kind === 'error' ? '!' : '●'));
+      txt.textContent = tr(arText, enText);
+    }
+
+    function setLoadingBar(show, arText, enText) {
+      const bar = $('tpLoadingBar');
+      const txt = $('tpLoadingText');
+      if (!bar || !txt) return;
+      bar.hidden = !show;
+      if (show) txt.textContent = tr(arText || 'جارٍ تحميل المحرك...', enText || 'Loading engine...');
+    }
+
+    function terminateWorker(reason) {
+      clearWatchdog();
+      state.pendingReqId = null;
+      state.workerReady = false;
+      state.workerLoading = false;
+      setLoadingBar(false);
+      if (state.worker) {
+        try { state.worker.terminate(); } catch (_e) {}
+        state.worker = null;
+        state.stats.workerTerminated += 1;
+        state.stats.lastTerminateReason = reason || 'terminated';
+      }
+      setEngineBadge('', 'متوقف', 'Idle');
+    }
+
+    function handleWorkerFailure(diagResult) {
+      stopAutoPlay();
+      clearWatchdog();
+      state.pendingReqId = null;
+      state.workerLoading = false;
+      setLoadingBar(false);
+      setEngineBadge('error', 'تعذّر التشغيل', 'Engine error');
+      state.trace = diagResult;
+      state.stepIndex = 0;
+      renderAll();
+    }
+
+    function ensureWorker() {
+      if (state.worker) return state.worker;
+      if (typeof Worker !== 'function') {
+        handleWorkerFailure(makeInternalError(
+          'TRACE_NO_WORKER',
+          'المتصفح لا يدعم Web Worker في هذا الوضع.',
+          'Web Worker is unavailable in this environment.'
+        ));
+        return null;
+      }
+      try {
+        const w = new Worker('trace-worker.js');
+        state.worker = w;
+        state.workerReady = false;
+        state.stats.workerCreated += 1;
+
+        w.addEventListener('message', event => {
+          const msg = event ? event.data : null;
+          if (!msg || typeof msg !== 'object') {
+            handleWorkerFailure(normalizeWorkerResponse(msg));
+            return;
+          }
+          if (msg.id !== state.pendingReqId) return;
+          clearWatchdog();
+          state.pendingReqId = null;
+
+          if (msg.type === 'warmup') {
+            state.workerLoading = false;
+            setLoadingBar(false);
+            if (msg.ok) {
+              state.workerReady = true;
+              state.stats.lastBootMs = typeof msg.bootMs === 'number' ? msg.bootMs : null;
+              setEngineBadge('ready', 'المحرك جاهز', 'Engine ready');
+            } else {
+              setEngineBadge('error', 'فشل تحميل المحرك', 'Engine load failed');
+              handleWorkerFailure(makeInternalError(
+                'TRACE_WARMUP_FAILED',
+                'تعذّر تهيئة محرّك QuickJS داخل المتصفح.',
+                'Failed to initialize QuickJS engine in the browser.'
+              ));
+            }
+            return;
+          }
+
+          if (msg.type === 'trace') {
+            state.workerLoading = false;
+            state.workerReady = true;
+            setLoadingBar(false);
+            const normalized = normalizeWorkerResponse(msg);
+            if (normalized.diagnostic && normalized.diagnostic.code === 'TRACE_WORKER_ERROR') {
+              terminateWorker('worker-internal-error');
+            }
+            state.trace = normalized;
+            state.stepIndex = 0;
+            if (normalized.status === 'ok') {
+              setEngineBadge('ready', 'المحرك جاهز', 'Engine ready');
+            } else if (normalized.status === 'truncated') {
+              setEngineBadge('error', 'توقّف عند الحد', 'Limit reached');
+            } else {
+              setEngineBadge('error', 'يوجد خطأ بالكود', 'Error detected');
+            }
+            renderAll();
+            return;
+          }
+
+          handleWorkerFailure(normalizeWorkerResponse(msg));
+        });
+
+        w.addEventListener('error', err => {
+          const detail = (err && err.message) ? String(err.message) : '';
+          terminateWorker('worker-error');
+          handleWorkerFailure(makeInternalError(
+            'TRACE_WORKER_LOAD_ERROR',
+            'تعذّر تحميل محرّك التتبّع (تأكّد من التشغيل عبر خادم محلي أو اتصال سليم).' + (detail ? ' ' + detail : ''),
+            'Failed to load the trace worker (make sure the page is served over HTTP/HTTPS).' + (detail ? ' ' + detail : '')
+          ));
+        });
+
+        return w;
+      } catch (err) {
+        handleWorkerFailure(makeInternalError(
+          'TRACE_WORKER_INIT_ERROR',
+          'تعذّر إنشاء Web Worker في هذا البروتوكول (مثل file://).',
+          'Could not create Web Worker in this protocol (such as file://).'
+        ));
+        return null;
+      }
+    }
+
+    function sendWorkerRequest(payload, loadingAr, loadingEn) {
+      const w = ensureWorker();
+      if (!w) return;
+      clearWatchdog();
+      const id = ++state.reqSeq;
+      state.pendingReqId = id;
+      state.workerLoading = true;
+      setEngineBadge('loading', loadingAr, loadingEn);
+      setLoadingBar(true, loadingAr, loadingEn);
+
+      // لا نمرّر أي ميزانية من الواجهة؛ المحرّك يطبّق ميزانياته الثابتة الآمنة
+      const message = payload.type === 'warmup'
+        ? { id, type: 'warmup' }
+        : { id, type: 'trace', source: String(payload.source || '') };
+
+      state.watchdogTimer = setTimeout(() => {
+        if (state.pendingReqId !== id) return;
+        terminateWorker('timeout');
+        handleWorkerFailure(makeInternalError(
+          'TRACE_UI_TIMEOUT',
+          'انتهت مهلة الانتظار القصوى (5 ثوانٍ) وتم إنهاء المحرّك لحماية الصفحة.',
+          'Execution exceeded the 5-second UI timeout and the worker was terminated to protect the page.'
+        ));
+      }, UI_TIMEOUT_MS);
+
+      w.postMessage(message);
+    }
+
+    function warmupEngine() {
+      if (state.workerReady || state.workerLoading) return;
+      sendWorkerRequest({ type: 'warmup' }, 'جارٍ تحميل المحرك...', 'Loading engine...');
+    }
+
+    function runTrace() {
+      stopAutoPlay();
+      const input = $('tpCodeInput');
+      state.source = input ? input.value : state.source;
+      sendWorkerRequest(
+        { type: 'trace', source: state.source },
+        state.workerReady ? 'جارٍ تنفيذ التتبّع...' : 'جارٍ تحميل المحرك...',
+        state.workerReady ? 'Running trace...' : 'Loading engine...'
+      );
+    }
+
+    /* ---------- تزامن المحرر المرقّم والتلوين الخفيف ---------- */
+    function syncEditorOverlay() {
+      const input = $('tpCodeInput');
+      const gutter = $('tpGutter');
+      const layer = $('tpHighlightLayer');
+      if (!input || !gutter || !layer) return;
+      const text = input.value.replace(/\r\n?/g, '\n');
+      state.source = text;
+      const lines = text.split('\n');
+      const nums = [];
+      const highlighted = [];
+      for (let i = 0; i < lines.length; i++) {
+        nums.push(String(i + 1));
+        highlighted.push(highlightJavaScriptLine(lines[i]));
+      }
+      gutter.textContent = nums.join('\n');
+      layer.innerHTML = highlighted.join('\n') + '\n';
+      layer.scrollTop = input.scrollTop;
+      layer.scrollLeft = input.scrollLeft;
+      gutter.scrollTop = input.scrollTop;
+    }
+
+    function jumpToLine(lineNum) {
+      const targetLine = Math.max(1, Number(lineNum) || 1);
+      const input = $('tpCodeInput');
+      if (input) {
+        const lines = input.value.replace(/\r\n?/g, '\n').split('\n');
+        let offset = 0;
+        for (let i = 0; i < Math.min(targetLine - 1, lines.length); i++) {
+          offset += lines[i].length + 1;
+        }
+        input.focus();
+        input.setSelectionRange(offset, offset + (lines[targetLine - 1] || '').length);
+      }
+      const row = $('tpLinesList') && $('tpLinesList').querySelector(`[data-tp-line="${targetLine}"]`);
+      if (row) {
+        row.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      }
+    }
+
+    /* ---------- رسم العناصر ---------- */
+    function renderStaticCopy() {
+      if ($('navTraceLabel')) $('navTraceLabel').textContent = tr('محاكي الكود', 'Code simulator');
+      if ($('tpEyebrow')) {
+        $('tpEyebrow').textContent = tr(
+          'يُنفَّذ الكود محلياً داخل بيئة معزولة بجهازك فقط، ولا يُرسل لأي خادم',
+          'Code runs locally inside an isolated sandbox on your device only, and is never sent to any server'
+        );
+      }
+      if ($('tpTitle')) $('tpTitle').textContent = tr('محاكي الكود التفاعلي (JavaScript)', 'Interactive Code Simulator (JavaScript)');
+      if ($('tpSub')) {
+        $('tpSub').textContent = tr(
+          'شغّل الكود خطوة بخطوة وشاهد تغيّر المتغيرات والمصفوفات والقواميس وناتج الطباعة في وقتها الفعلي.',
+          'Run JavaScript step by step and inspect variables, arrays, Maps, call depth, and console output in real time.'
+        );
+      }
+      if ($('tpStartersLabel')) $('tpStartersLabel').textContent = tr('أمثلة البدء (JavaScript):', 'Starter examples (JavaScript):');
+      if ($('tpStarterPills')) $('tpStarterPills').setAttribute('aria-label', tr('أمثلة بدء JavaScript', 'JavaScript starter examples'));
+      if ($('tpRunBtn')) $('tpRunBtn').textContent = tr('▶ شغّل', '▶ Run');
+      if ($('tpResetExampleBtn')) $('tpResetExampleBtn').textContent = tr('إعادة المثال', 'Reset example');
+      if ($('tpClearBtn')) $('tpClearBtn').textContent = tr('مسح', 'Clear');
+      if ($('tpCodeCardTitle')) $('tpCodeCardTitle').textContent = tr('محرّر كود JavaScript', 'JavaScript Code Editor');
+      if ($('tpCodeCardSub')) $('tpCodeCardSub').textContent = tr('اكتب كودك ثم اضغط «شغّل» لتتبّعه سطراً بسطر', 'Write code then click Run to trace it line by line');
+      if ($('tpCodeInputLabel')) $('tpCodeInputLabel').textContent = tr('محرّر كود JavaScript', 'JavaScript code editor');
+      if ($('tpLinesPanel')) $('tpLinesPanel').setAttribute('aria-label', tr('تتبّع أسطر الكود', 'Code line execution tracker'));
+      if ($('tpStageTitle')) $('tpStageTitle').textContent = tr('مشهد الخطوة والمتغيرات', 'Step Stage & Variables');
+      if ($('tpControls')) $('tpControls').setAttribute('aria-label', tr('أدوات تشغيل الخطوات', 'Step playback controls'));
+      if ($('tpPrevBtn')) $('tpPrevBtn').textContent = tr('السابقة', 'Previous');
+      if ($('tpNextBtn')) $('tpNextBtn').textContent = tr('التالية', 'Next');
+      if ($('tpRestartBtn')) $('tpRestartBtn').textContent = tr('↺ إعادة', '↺ Reset');
+      if ($('tpSliderLabel')) $('tpSliderLabel').textContent = tr('شريط التنقّل بين الخطوات', 'Step scrubber');
+      if ($('tpSpeedGroup')) $('tpSpeedGroup').setAttribute('aria-label', tr('سرعة التشغيل', 'Playback speed'));
+      if ($('tpVarsLabel')) $('tpVarsLabel').textContent = tr('المتغيرات في هذه الخطوة', 'Variables at this step');
+      if ($('tpOutputLabel')) $('tpOutputLabel').textContent = tr('لوحة الناتج (console.log)', 'Console output (console.log)');
+      if ($('tpDiagJumpBtn')) $('tpDiagJumpBtn').textContent = tr('انتقل إلى السطر', 'Jump to line');
+      updatePlayButtonLabel();
+      renderStarterPills();
+    }
+
+    function updatePlayButtonLabel() {
+      const btn = $('tpPlayBtn');
+      if (!btn) return;
+      btn.textContent = state.playing
+        ? tr('⏸ إيقاف مؤقت', '⏸ Pause')
+        : tr('▶ تشغيل تلقائي', '▶ Auto play');
+      btn.setAttribute('aria-pressed', String(state.playing));
+    }
+
+    function renderStarterPills() {
+      const wrap = $('tpStarterPills');
+      if (!wrap) return;
+      const lang = getLang();
+      wrap.innerHTML = STARTER_EXAMPLES.map(ex => {
+        const active = ex.id === state.activeExampleId;
+        return `<button class="flow-lesson-pill${active ? ' is-active' : ''}" type="button" data-tp-example="${esc(ex.id)}" aria-pressed="${active ? 'true' : 'false'}" title="${esc(ex.desc[lang])}"><span class="pill-num" dir="ltr">${esc(ex.num)}</span><span>${esc(ex.title[lang])}</span></button>`;
+      }).join('');
+    }
+
+    function renderValueHTML(desc) {
+      if (!desc) return `<code class="tp-val-code" dir="ltr">—</code>`;
+      if (desc.kind === 'array') {
+        const cells = desc.items.length
+          ? desc.items.map(it => `<div class="tp-array-cell"><small>${it.index}</small><span>${esc(it.text)}</span></div>`).join('')
+          : `<span class="tp-trunc-note">${esc(tr('مصفوفة فارغة []', 'Empty array []'))}</span>`;
+        const trunc = desc.truncated
+          ? `<div class="tp-trunc-note">${esc(tr(`+ ${desc.remaining} عنصر مخفي (الإجمالي ${desc.length})`, `+ ${desc.remaining} hidden items (total ${desc.length})`))}</div>`
+          : '';
+        return `<div class="tp-array-wrap" dir="ltr"><div class="tp-array-cells">${cells}</div>${trunc}</div>`;
+      }
+      if (desc.kind === 'map' || desc.kind === 'object') {
+        const rows = desc.entries.length
+          ? desc.entries.map(en => `<div class="tp-map-row"><span class="tp-map-key">${esc(en.key)}</span><span class="tp-val-arrow" aria-hidden="true">→</span><span class="tp-map-val">${esc(en.value)}</span></div>`).join('')
+          : `<span class="tp-trunc-note">${esc(desc.kind === 'map' ? tr('قاموس Map فارغ', 'Empty Map') : tr('كائن فارغ {}', 'Empty object {}'))}</span>`;
+        const trunc = desc.truncated
+          ? `<div class="tp-trunc-note">${esc(tr(`+ ${desc.remaining} عنصر مخفي`, `+ ${desc.remaining} hidden entries`))}</div>`
+          : '';
+        return `<div class="tp-map-wrap" dir="ltr"><div class="tp-map-cells">${rows}</div>${trunc}</div>`;
+      }
+      return `<code class="tp-val-code" dir="ltr">${esc(desc.text)}</code>`;
+    }
+
+    function renderDiagnosticCard(diag) {
+      const card = $('tpDiagCard');
+      if (!card) return;
+      if (!diag) {
+        card.hidden = true;
+        return;
+      }
+      const cat = ['syntax', 'unsupported', 'budget', 'runtime'].includes(diag.category) ? diag.category : 'runtime';
+      card.className = `exec-diag-card panel is-${cat}`;
+      card.hidden = false;
+
+      const catLabels = {
+        syntax: tr('خطأ صياغة', 'Syntax error'),
+        unsupported: tr('صياغة غير مدعومة', 'Unsupported syntax'),
+        budget: tr('تجاوز الميزانية', 'Budget limit reached'),
+        runtime: tr('خطأ وقت التشغيل', 'Runtime error')
+      };
+      $('tpDiagBadge').textContent = '! ' + (catLabels[cat] || catLabels.runtime);
+      $('tpDiagLoc').textContent = `L${diag.line}:${diag.col}`;
+      $('tpDiagMsg').textContent = getLang() === 'en' ? diag.messageEn : diag.messageAr;
+      const hint = getLang() === 'en' ? diag.hintEn : diag.hintAr;
+      $('tpDiagHint').textContent = hint || '';
+      $('tpDiagHint').hidden = !hint;
+      $('tpDiagJumpBtn').dataset.jumpLine = String(diag.line);
+    }
+
+    function renderLinesPanel(vm) {
+      const list = $('tpLinesList');
+      if (!list) return;
+      const lines = state.source.replace(/\r\n?/g, '\n').split('\n');
+      const activeLine = vm.hasSteps ? vm.line : (vm.diagnostic ? vm.diagnostic.line : -1);
+      const isErrLine = vm.event === 'error' || (!vm.hasSteps && !!vm.diagnostic);
+
+      list.innerHTML = lines.map((line, idx) => {
+        const ln = idx + 1;
+        const isActive = ln === activeLine;
+        const cls = 'tp-line-row' + (isActive ? (isErrLine ? ' is-error' : ' is-active') : '');
+        const marker = isActive ? (isErrLine ? '!' : '▶') : '';
+        const ariaCurrent = isActive ? ' aria-current="step"' : '';
+        return `<div class="${cls}" data-tp-line="${ln}"${ariaCurrent}><span class="tp-line-marker" aria-hidden="true">${marker}</span><span class="tp-line-num">${ln}</span><span class="tp-line-code">${highlightJavaScriptLine(line)}</span></div>`;
+      }).join('');
+
+      const activeBadge = $('tpActiveLineBadge');
+      if (activeBadge) {
+        if (vm.hasSteps) {
+          activeBadge.hidden = false;
+          activeBadge.textContent = tr(`▶ السطر ${vm.line}`, `▶ Line ${vm.line}`);
+        } else {
+          activeBadge.hidden = true;
+        }
+      }
+
+      if (activeLine > 0) {
+        const activeRow = list.querySelector(`[data-tp-line="${activeLine}"]`);
+        if (activeRow) {
+          activeRow.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+        }
+      }
+    }
+
+    function renderAll() {
+      const vm = buildStepViewModel(state.trace, state.stepIndex, state.source);
+
+      // 1. بطاقة التشخيص (تظهر للأخطاء وتجاوز الميزانية مع إبقاء الخطوات الجزئية متاحة)
+      renderDiagnosticCard(vm.diagnostic);
+
+      // 2. لوحة الأسطر المرقّمة والسطر النشط
+      renderLinesPanel(vm);
+
+      // 3. عدّاد الخطوات ومستوى الاستدعاء (depth)
+      $('tpStepCounter').textContent = tr(
+        `الخطوة ${vm.stepNumber} من ${vm.totalSteps}`,
+        `Step ${vm.stepNumber} of ${vm.totalSteps}`
+      );
+
+      const depthBadge = $('tpDepthBadge');
+      const depthBars = $('tpDepthBars');
+      const depthText = $('tpDepthText');
+      if (depthBadge && depthBars && depthText) {
+        depthBadge.classList.toggle('is-nested', vm.depth > 0);
+        depthBars.textContent = vm.depth > 0 ? '▸'.repeat(Math.min(vm.depth, 6)) : '▪';
+        depthText.textContent = vm.depth > 0
+          ? tr(`المستوى ${vm.depth}${vm.fn ? ' · دالة ' + vm.fn : ''}`, `Depth ${vm.depth}${vm.fn ? ' · fn ' + vm.fn : ''}`)
+          : tr('المستوى 0 (عام)', 'Depth 0 (global)');
+      }
+
+      // 4. أزرار المشغّل والشريط
+      const disabled = !vm.hasSteps;
+      $('tpPlayBtn').disabled = disabled;
+      $('tpPrevBtn').disabled = disabled || vm.stepIndex <= 0;
+      $('tpNextBtn').disabled = disabled || vm.stepIndex >= vm.totalSteps - 1;
+      $('tpRestartBtn').disabled = disabled || vm.stepIndex === 0;
+      const slider = $('tpStepSlider');
+      slider.disabled = disabled || vm.totalSteps <= 1;
+      slider.min = '1';
+      slider.max = String(Math.max(1, vm.totalSteps));
+      slider.value = String(Math.max(1, vm.stepNumber));
+      slider.setAttribute('aria-valuetext', tr(`الخطوة ${vm.stepNumber} من ${vm.totalSteps}`, `Step ${vm.stepNumber} of ${vm.totalSteps}`));
+
+      // 5. شريط الحدث الحالي
+      const banner = $('tpEventBanner');
+      if (vm.hasSteps) {
+        banner.hidden = false;
+        const chip = $('tpEventChip');
+        const eventMeta = {
+          line: { cls: '', label: tr('▶ سطر', '▶ Line') },
+          call: { cls: 'is-call', label: tr(`↗ استدعاء ${vm.fn || ''}`, `↗ Call ${vm.fn || ''}`) },
+          return: { cls: 'is-return', label: tr(`↵ إرجاع ${vm.returnValue ? vm.returnValue.text : ''}`, `↵ Return ${vm.returnValue ? vm.returnValue.text : ''}`) },
+          output: { cls: '', label: tr('⎙ طباعة', '⎙ Output') },
+          error: { cls: 'is-error', label: tr('! خطأ تشغيل', '! Runtime error') }
+        }[vm.event] || { cls: '', label: vm.event };
+        chip.className = 'tp-event-chip ' + eventMeta.cls;
+        chip.textContent = eventMeta.label;
+        $('tpEventCode').textContent = vm.lineCode || `L${vm.line}`;
+      } else {
+        banner.hidden = true;
+      }
+
+      // 6. حالة الفراغ مقابل المتغيرات والناتج
+      const emptyEl = $('tpEmptyState');
+      const varsSec = $('tpVarsSection');
+      const outSec = $('tpOutputSection');
+      if (!vm.hasSteps) {
+        emptyEl.hidden = false;
+        emptyEl.textContent = vm.diagnostic
+          ? tr('راجع رسالة التشخيص أعلاه لتصحيح الكود ثم اضغط «شغّل».', 'Review the diagnostic above, fix the code, then click Run.')
+          : tr('اضغط «شغّل» لبدء تتبّع الكود خطوة بخطوة.', 'Click Run to start tracing the code step by step.');
+        varsSec.hidden = true;
+        outSec.hidden = true;
+        return;
+      }
+
+      emptyEl.hidden = true;
+      varsSec.hidden = false;
+      const varsGrid = $('tpVarsGrid');
+      if (!vm.vars.length) {
+        varsGrid.innerHTML = `<div class="tp-empty-state">${esc(tr('لا توجد متغيرات مهيّأة بعد في هذه الخطوة.', 'No initialized variables yet at this step.'))}</div>`;
+      } else {
+        varsGrid.innerHTML = vm.vars.map(v => {
+          const stateCls = v.changed ? 'is-changed' : (v.isPending ? 'is-pending' : '');
+          const badgeText = v.changed
+            ? tr('Δ تغيّر', 'Δ Changed')
+            : (v.isPending ? tr('… بانتظار', '… Pending') : tr('= ثابت', '= Steady'));
+          let bodyHTML = '';
+          if (v.changed && v.after.kind !== 'array' && v.after.kind !== 'map' && v.after.kind !== 'object') {
+            bodyHTML = `<div class="if-var-diff">` +
+              `<div class="if-val-slot"><small>${esc(tr('قبل', 'Before'))}</small>${renderValueHTML(v.before)}</div>` +
+              `<span class="tp-val-arrow" aria-hidden="true">→</span>` +
+              `<div class="if-val-slot"><small>${esc(tr('بعد', 'After'))}</small>${renderValueHTML(v.after)}</div>` +
+              `</div>`;
+          } else if (v.changed) {
+            bodyHTML = `<div class="tp-array-wrap">` +
+              `<div class="tp-trunc-note">${esc(tr('قبل:', 'Before:'))} <code dir="ltr">${esc(v.before.text)}</code></div>` +
+              renderValueHTML(v.after) +
+              `</div>`;
+          } else {
+            bodyHTML = `<div class="if-var-steady">${renderValueHTML(v.after)}</div>`;
+          }
+          return `<div class="if-var-card ${stateCls}" data-tp-var="${esc(v.name)}">` +
+            `<div class="if-var-head">` +
+            `<div class="tp-var-head-left"><span class="if-var-name" dir="ltr">${esc(v.name)}</span><span class="tp-var-scope" dir="ltr">${esc(v.scope)}</span></div>` +
+            `<span class="if-state-badge ${stateCls}">${esc(badgeText)}</span>` +
+            `</div>` +
+            `<div class="if-var-body">${bodyHTML}</div>` +
+            `</div>`;
+        }).join('');
+      }
+
+      // 7. لوحة الناتج (تُظهر فقط المخرجات التي وصل إليها التنفيذ فعلياً)
+      outSec.hidden = false;
+      const consoleBox = $('tpConsoleBox');
+      if (!vm.outputs.length) {
+        consoleBox.innerHTML = `<div class="tp-console-empty">${esc(tr('لا يوجد ناتج مطبوع حتى هذه الخطوة.', 'No output printed up to this step.'))}</div>`;
+      } else {
+        consoleBox.innerHTML = vm.outputs.map(o =>
+          `<div class="tp-console-line"><span class="tp-console-ln">L${o.line}</span><span>${esc(o.text)}</span></div>`
+        ).join('');
+      }
+    }
+
+    function stepTo(nextIdx) {
+      if (!state.trace || !state.trace.steps.length) return;
+      const maxIdx = state.trace.steps.length - 1;
+      state.stepIndex = Math.max(0, Math.min(maxIdx, nextIdx));
+      if (state.stepIndex >= maxIdx && state.playing) {
+        stopAutoPlay();
+      }
+      renderAll();
+    }
+
+    function toggleAutoPlay() {
+      if (!state.trace || !state.trace.steps.length) return;
+      if (state.playing) {
+        stopAutoPlay();
+        return;
+      }
+      if (state.stepIndex >= state.trace.steps.length - 1) {
+        state.stepIndex = 0;
+        renderAll();
+      }
+      state.playing = true;
+      updatePlayButtonLabel();
+      state.playTimer = setInterval(() => {
+        if (!state.trace || state.stepIndex >= state.trace.steps.length - 1) {
+          stopAutoPlay();
+          return;
+        }
+        stepTo(state.stepIndex + 1);
+      }, state.speedMs);
+    }
+
+    function selectExample(exId) {
+      const found = STARTER_EXAMPLES.find(e => e.id === exId) || STARTER_EXAMPLES[0];
+      stopAutoPlay();
+      state.activeExampleId = found.id;
+      state.source = found.code;
+      state.trace = null;
+      state.stepIndex = 0;
+      const input = $('tpCodeInput');
+      if (input) input.value = found.code;
+      syncEditorOverlay();
+      renderStarterPills();
+      renderAll();
+    }
+
+    /* ---------- إدارة فتح/إغلاق القسم وإنهاء Worker عند المغادرة ---------- */
+    const otherViewIds = ['learningPathView', 'lessonLayout', 'flowStudioView', 'executionView'];
+
+    function openTraceView(opts) {
+      const options = opts || {};
+      if (typeof stopPlayback === 'function') {
+        try { stopPlayback(); } catch (_e) {}
+      }
+      state.active = true;
+      otherViewIds.forEach(id => {
+        const el = $(id);
+        if (el) el.hidden = true;
+      });
+      rootView.hidden = false;
+
+      document.querySelectorAll('#modeBar .mode-tab').forEach(btn => {
+        const on = btn === navBtn;
+        btn.classList.toggle('is-active', on);
+        if (on) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
+      });
+
+      if (options.updateHash !== false && location.hash !== '#trace') {
+        try {
+          if (options.replaceHash) history.replaceState(null, '', '#trace');
+          else history.pushState(null, '', '#trace');
+        } catch (_e) {
+          location.hash = '#trace';
+        }
+      }
+
+      renderStaticCopy();
+      syncEditorOverlay();
+      renderAll();
+      warmupEngine();
+
+      if (options.scroll !== false) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+      if (options.focusTarget !== false) {
+        requestAnimationFrame(() => {
+          const title = $('tpTitle');
+          if (title && typeof title.focus === 'function') title.focus({ preventScroll: true });
+        });
+      }
+    }
+
+    function closeTraceView(reason) {
+      if (!state.active && rootView.hidden && !state.worker) return;
+      state.active = false;
+      stopAutoPlay();
+      rootView.hidden = true;
+      navBtn.classList.remove('is-active');
+      navBtn.removeAttribute('aria-current');
+      terminateWorker(reason || 'leave');
+    }
+
+    /* ---------- ربط الأحداث ---------- */
+    navBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      openTraceView({ focusTarget: true });
+    });
+
+    // أي نقرة على تبويب آخر في modeBar تغلق محاكي الكود وتنهي الـ Worker فوراً
+    const modeBar = $('modeBar');
+    if (modeBar) {
+      modeBar.addEventListener('click', e => {
+        const otherTab = e.target.closest('.mode-tab[data-view]');
+        if (otherTab) closeTraceView('tab-switch');
+      });
+    }
+
+    // مراقبة إظهار أي قسم آخر برمجياً (مثل فتح درس من المسار) لإغلاق المحاكي وإنهاء Worker
+    if (typeof MutationObserver === 'function') {
+      const obs = new MutationObserver(() => {
+        if (!state.active) return;
+        const anyOtherVisible = otherViewIds.some(id => {
+          const el = $(id);
+          return el && !el.hidden;
+        });
+        if (anyOtherVisible) {
+          closeTraceView('other-view-opened');
+        }
+      });
+      otherViewIds.forEach(id => {
+        const el = $(id);
+        if (el) obs.observe(el, { attributes: true, attributeFilter: ['hidden'] });
+      });
+    }
+
+    window.addEventListener('hashchange', () => {
+      if (location.hash === '#trace') {
+        openTraceView({ updateHash: false, focusTarget: false });
+      } else if (state.active) {
+        closeTraceView('hashchange');
+      }
+    });
+
+    window.addEventListener('beforeunload', () => terminateWorker('unload'));
+
+    document.addEventListener('khatwa:ui-change', () => {
+      renderStaticCopy();
+      renderAll();
+    });
+
+    $('tpStarterPills').addEventListener('click', e => {
+      const btn = e.target.closest('[data-tp-example]');
+      if (!btn) return;
+      selectExample(btn.dataset.tpExample);
+    });
+
+    $('tpRunBtn').addEventListener('click', runTrace);
+
+    $('tpResetExampleBtn').addEventListener('click', () => {
+      selectExample(state.activeExampleId);
+    });
+
+    $('tpClearBtn').addEventListener('click', () => {
+      stopAutoPlay();
+      state.source = '';
+      state.trace = null;
+      state.stepIndex = 0;
+      const input = $('tpCodeInput');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+      syncEditorOverlay();
+      renderAll();
+    });
+
+    const codeInput = $('tpCodeInput');
+    codeInput.addEventListener('input', syncEditorOverlay);
+    codeInput.addEventListener('scroll', () => {
+      const layer = $('tpHighlightLayer');
+      const gutter = $('tpGutter');
+      if (layer) {
+        layer.scrollTop = codeInput.scrollTop;
+        layer.scrollLeft = codeInput.scrollLeft;
+      }
+      if (gutter) gutter.scrollTop = codeInput.scrollTop;
+    });
+
+    $('tpPlayBtn').addEventListener('click', toggleAutoPlay);
+    $('tpPrevBtn').addEventListener('click', () => { stopAutoPlay(); stepTo(state.stepIndex - 1); });
+    $('tpNextBtn').addEventListener('click', () => { stopAutoPlay(); stepTo(state.stepIndex + 1); });
+    $('tpRestartBtn').addEventListener('click', () => { stopAutoPlay(); stepTo(0); });
+
+    $('tpStepSlider').addEventListener('input', e => {
+      stopAutoPlay();
+      stepTo((Number(e.target.value) || 1) - 1);
+    });
+
+    $('tpSpeedGroup').addEventListener('click', e => {
+      const btn = e.target.closest('[data-speed]');
+      if (!btn) return;
+      const ms = Number(btn.dataset.speed);
+      if (!Number.isFinite(ms) || ms <= 0) return;
+      state.speedMs = ms;
+      $('tpSpeedGroup').querySelectorAll('.tp-speed-btn').forEach(b => {
+        const on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      if (state.playing) {
+        stopAutoPlay();
+        toggleAutoPlay();
+      }
+    });
+
+    $('tpDiagJumpBtn').addEventListener('click', e => {
+      jumpToLine(Number(e.currentTarget.dataset.jumpLine) || 1);
+    });
+
+    // اختصارات لوحة المفاتيح للخطوات (دون اعتراض الكتابة داخل المحرّر)
+    rootView.addEventListener('keydown', e => {
+      if (!state.active || !state.trace || !state.trace.steps.length) return;
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'TEXTAREA' || tag === 'INPUT') return;
+      const isRtl = document.documentElement.dir !== 'ltr';
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stopAutoPlay();
+        stepTo(state.stepIndex + (isRtl ? -1 : 1));
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stopAutoPlay();
+        stepTo(state.stepIndex + (isRtl ? 1 : -1));
+      }
+    });
+
+    // التهيئة الأولية
+    codeInput.value = state.source;
+    renderStaticCopy();
+    syncEditorOverlay();
+    renderAll();
+
+    if (location.hash === '#trace' || globalScope.__khatwaInitialHash === '#trace') {
+      openTraceView({ updateHash: true, replaceHash: true, focusTarget: false });
+    }
+
+    return {
+      open: openTraceView,
+      close: closeTraceView,
+      run: runTrace,
+      selectExample,
+      stepTo,
+      getStats: () => Object.assign({ isWorkerAlive: !!state.worker, active: state.active }, state.stats)
+    };
+  }
+
+  const exportsObj = {
+    UI_TIMEOUT_MS,
+    STARTER_EXAMPLES,
+    esc,
+    highlightJavaScriptLine,
+    describeValue,
+    normalizeWorkerResponse,
+    buildStepViewModel
+  };
+
+  if (isNode) {
+    module.exports = exportsObj;
+  } else {
+    const controller = initBrowserUI();
+    globalScope.KhatwaTracePlayer = Object.assign({}, exportsObj, controller || {});
+  }
+})(typeof self !== 'undefined' ? self : globalThis);

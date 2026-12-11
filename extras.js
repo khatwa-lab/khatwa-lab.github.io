@@ -159,7 +159,7 @@
       const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
         acceptNode(n) {
           const p = n.parentElement;
-          if (!p || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(p.tagName) || p.closest('#codeContent,#exercises,.terminal,#promptText,#bgImageStatus,#modeBar,#learningPathView,#workspaceBar,#lessonNextBar,#flowStudioView,#executionView,#mobilePlayDock')) return NodeFilter.FILTER_REJECT;
+          if (!p || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(p.tagName) || p.closest('#codeContent,#exercises,.terminal,#promptText,#bgImageStatus,#modeBar,#learningPathView,#workspaceBar,#lessonNextBar,#flowStudioView,#executionView,#tracePlayerView,#mobilePlayDock')) return NodeFilter.FILTER_REJECT;
           return NodeFilter.FILTER_ACCEPT;
         }
       });
