@@ -18,6 +18,23 @@ const lessons = [
     steps: [{line:0,msg:'يُحفظ النص Ali داخل متغير اسمه name.',scene:'name'},{line:1,msg:'يُخزَّن العدد 92 بوصفه قيمة رقمية داخل score.',scene:'score'},{line:2,msg:'تسجّل القيمة المنطقية حالة النجاح: صواب أو خطأ.',scene:'passed'}]
   },
   {
+    id: "strings",
+    title: "السلاسل النصية",
+    group: "التعامل مع النصوص",
+    subtitle: "اختر حرفاً، احسب طول النص، وادمج نصين.",
+    note: "الفهرسة تبدأ من 0، والدمج لا يضيف مسافة تلقائياً.",
+    python: ["word = \"Code\"","first = word[0]","size = len(word)","print(word + \"Lab\")"],
+    js: ["const word = \"Code\";","const first = word[0];","const size = word.length;","console.log(word + \"Lab\");"],
+    java: ["String word = \"Code\";","char first = word.charAt(0);","int size = word.length();","System.out.println(word + \"Lab\");"],
+    cpp: ["std::string word = \"Code\";","char first = word[0];","auto size = word.size();","std::cout &lt;&lt; (word + \"Lab\");"],
+    steps: [
+      {"line":0,"scene":"fill","msg":"خزّن Code في word.","word":"Code","first":null,"size":null,"output":null},
+      {"line":1,"scene":"select","msg":"الفهرس 0 يختار الحرف C.","word":"Code","first":"C","size":null,"output":null},
+      {"line":2,"scene":"count","msg":"طول النص 4، وفهرس آخر حرف 3.","word":"Code","first":"C","size":4,"output":null},
+      {"line":3,"scene":"join","msg":"ادمج النصين واطبع CodeLab بلا مسافة.","word":"Code","first":"C","size":4,"output":"CodeLab"}
+    ]
+  },
+  {
     id: 'operators', title: 'العمليات والتعابير', group: 'معالجة المعلومات', subtitle: 'تحوّل العمليات القيم إلى نتيجة أو قرار.',
     note: 'يطبّق البرنامج عمليات حسابية ومقارنات على القيم. ومبدأ الجمع والمقارنة واحد وإن اختلفت بعض الرموز أو قواعد الكتابة.',
     python: ['<span class="name">total</span> = <span class="num" data-value="operandA">6</span> + <span class="num" data-value="operandB">4</span>', '<span class="name">is_large</span> = <span class="name">total</span> &gt; <span class="num" data-value="threshold">8</span>'],
@@ -70,6 +87,23 @@ const lessons = [
     java: ['<span class="kw">int[]</span> <span class="name">scores</span> = {<span class="num" data-value="list0">4</span>, <span class="num" data-value="list1">9</span>, <span class="num" data-value="list2">2</span>, <span class="num" data-value="list3">7</span>};', '<span class="kw">int</span> <span class="name">selected</span> = <span class="name">scores</span>[<span class="num" data-value="listIndex">2</span>];', '<span class="fn">System.out.println</span>(<span class="name">selected</span>);'],
     cpp: ['<span class="kw">int</span> <span class="name">scores</span>[] = {<span class="num" data-value="list0">4</span>, <span class="num" data-value="list1">9</span>, <span class="num" data-value="list2">2</span>, <span class="num" data-value="list3">7</span>};', '<span class="kw">int</span> <span class="name">selected</span> = <span class="name">scores</span>[<span class="num" data-value="listIndex">2</span>];', '<span class="fn">std::cout</span> &lt;&lt; <span class="name">selected</span> &lt;&lt; <span class="str">"\n"</span>;'],
     steps: [{line:0,msg:'تُوضع أربع قيم داخل قائمة اسمها scores.',scene:'fill'},{line:1,msg:'ينتقل المؤشر إلى الفهرس 2، وهو العنصر الثالث.',scene:'select'},{line:2,msg:'يقرأ البرنامج القيمة المحددة: 2.',scene:'read'}]
+  },
+  {
+    id: "maps",
+    title: "القواميس",
+    group: "تنظيم البيانات بالمفاتيح",
+    subtitle: "اقرأ قيمة بمفتاحها، ثم أضف مفتاحاً وقيمة جديدين.",
+    note: "اقرأ بالمفتاح، وليس برقم موقع الخلية. تحقّق من وجود المفتاح قبل القراءة، ولا تفترض أن قيمته صفر.",
+    python: ["points = {\"Ali\": 2}","ali = points[\"Ali\"]","points[\"Noor\"] = 3","print(ali)"],
+    js: ["const points = new Map([[\"Ali\", 2]]);","const ali = points.get(\"Ali\");","points.set(\"Noor\", 3);","console.log(ali);"],
+    java: ["Map&lt;String, Integer&gt; points = new HashMap&lt;&gt;(Map.of(\"Ali\", 2));","int ali = points.get(\"Ali\");","points.put(\"Noor\", 3);","System.out.println(ali);"],
+    cpp: ["std::map&lt;std::string, int&gt; points{{\"Ali\", 2}};","int ali = points.at(\"Ali\");","points.emplace(\"Noor\", 3);","std::cout &lt;&lt; ali;"],
+    steps: [
+      {"line":0,"scene":"fill","msg":"أنشئ قاموساً فيه المفتاح Ali وقيمته 2.","points":{"Ali":2},"ali":null,"output":null},
+      {"line":1,"scene":"select","msg":"اقرأ قيمة Ali وخزّنها في ali.","points":{"Ali":2},"ali":2,"output":null},
+      {"line":2,"scene":"add","msg":"أضف Noor بقيمة 3 من دون تغيير Ali.","points":{"Ali":2,"Noor":3},"ali":2,"output":null},
+      {"line":3,"scene":"print","msg":"اطبع القيمة المحفوظة في ali: العدد 2.","points":{"Ali":2,"Noor":3},"ali":2,"output":2}
+    ]
   },
   {
     id: 'debug', title: 'تصحيح الأخطاء', group: 'إصلاح المشكلات', subtitle: 'قارن ما توقّعته بما حدث فعلاً، ثم اعزل السبب وأصلحه.',
@@ -211,6 +245,7 @@ function render(){
   const renderedLines=current[language].map(line=>line.replace('data-grade>82',`data-grade>${grade}`).replace(/data-value="([A-Za-z0-9]+)">[^<]*/g,(_,key)=>`data-value="${key}">${values[key]}`));
   const isIfLesson=current.id==='if';
   const code=renderedLines.map((line,index)=>`<div class="code-line ${activeLine===index?'current':''}">${isIfLesson?`<span class="line-marker" aria-hidden="true">${activeLine===index?'▶':''}</span>`:''}<span class="line-number">${index+1}</span>${line}</div>`).join('');
+  $('codeContent').classList.toggle('collection-code', current.id === 'strings' || current.id === 'maps');
   $('codeContent').innerHTML=code;
   $('progressText').textContent=`${String(lessons.indexOf(current)+1).padStart(2,'0')} / ${String(lessons.length).padStart(2,'0')}`; $('progressBar').style.width=`${(lessons.indexOf(current)+1)/lessons.length*100}%`;
   $('stepExplanation').textContent=step.msg;$('stepCounter').textContent=`الخطوة ${stepIndex+1} من ${steps.length}`;$('stepTrack').innerHTML=steps.map((_,i)=>`<i class="step-pip ${i<stepIndex?'done':''} ${i===stepIndex?'current':''}"></i>`).join('');
@@ -229,6 +264,22 @@ function render(){
 function node(label,value,accent=''){return `<div class="node ${accent}"><span class="node-label">${label}</span><strong>${value}</strong></div>`}
 function arrow(active=true){return `<span class="flow-arrow ${active?'active':''}">›</span>`}
 function terminal(lines,label='OUTPUT'){return `<div class="terminal"><div class="terminal-label"><span>${label}</span><span aria-hidden="true">● ● ●</span></div><span class="terminal-output">${lines}</span></div>`}
+function collectionScene(step) {
+  const isText = current.id === 'strings';
+  const entries = isText ? Object.entries(Array.from(step.word)) : Object.entries(step.points);
+  const cells = entries.map(([key, value]) => {
+    let mark = '';
+    if (isText && (step.scene === 'count' || (step.scene === 'select' && key === '0'))) mark = '✓';
+    if (!isText && key === 'Ali' && ['select', 'add'].includes(step.scene)) mark = T2('قراءة', 'Read');
+    if (!isText && key === 'Noor' && step.scene === 'add') mark = T2('جديد', 'New');
+    return `<div class="array-cell${mark ? ' marked' : ''}"><small>${key}</small><b>${value}</b><span>${mark}</span></div>`;
+  }).join('');
+  const values = isText ? { word: step.word, first: step.first, size: step.size } : { ali: step.ali };
+  const variables = Object.entries(values).filter(([, value]) => value !== null)
+    .map(([name, value]) => `<span class="stat-pill" dir="ltr">${name} = ${value}</span>`).join('');
+  return `<div class="scene-content collection-scene"><div class="loop-label" dir="ltr">${isText ? 'word' : 'points'}</div><div class="array-row" dir="ltr">${cells}</div><div class="collection-vars">${variables}</div>${terminal(step.output ?? '', T2('الناتج', 'Output'))}</div>`;
+}
+
 function renderScene(step,activeLine=0,activeLineHtml=''){
   let inside='';const i=stepIndex;
   if(current.id==='io'){
@@ -296,6 +347,8 @@ function renderScene(step,activeLine=0,activeLineHtml=''){
     const f=labState.fixed,run=f?[4,13,15]:[4,9,2],exp=[4,13,15],prices=[4,9,2];
     const rows=i>=2?`<table class="trace-table"><thead><tr><th>p</th><th>total</th><th>${T2('المتوقع','expected')}</th></tr></thead><tbody>${prices.map((p,k)=>`<tr class="${run[k]===exp[k]?'ok':'bad'}"><td>${p}</td><td>${run[k]}</td><td>${exp[k]}</td></tr>`).join('')}</tbody></table>`:'';
     inside=`<div class="scene-content"><div class="scene-caption">EXPECTED vs ACTUAL</div><div class="scene-explainer">${node('EXPECTED','15','blue')}${arrow(i>=1)}${node('ACTUAL',i>=1?(f?15:2):'?',i>=1&&!f?'':'mint')}</div>${rows}${i>=1?terminal(`&gt; ${f?15:2}`):''}<div class="decision-controls"><label for="fixToggle" class="check-label"><input id="fixToggle" type="checkbox" ${f?'checked':''}> ${T2('فعّل الإصلاح: استخدم += بدل =','Apply the fix: use += instead of =')}</label></div></div>`;
+  } else if (current.id === 'strings' || current.id === 'maps') {
+    inside = collectionScene(step);
   } else {
     const chosen=labState.listIndex, active=i>=1?chosen:-1;const values=labState.listValues;inside=`<div class="scene-content"><div class="scene-caption">COLLECTION · INDEX STARTS AT ZERO</div><div class="loop-label">scores[index]</div><div class="array-row">${values.map((n,index)=>`<div class="array-cell ${active===index?'selected':''}"><small>${index}</small><b>${n}</b></div>`).join('')}</div>${i>=1?`<div class="array-pointer">index ${chosen} ↓ selected value = ${values[chosen]}</div>`:'<div class="scene-note">غيّر القيم والفهرس وجرّب</div>'}${i>=2?terminal(`&gt; ${values[chosen]}`):''}<div class="decision-controls list-controls"><label for="listValuesInput">القيم (4 أعداد)</label><input id="listValuesInput" value="${values.join(', ')}" aria-label="أدخل أربعة أعداد مفصولة بفواصل"><label for="listIndexInput">الفهرس</label><input id="listIndexInput" type="number" min="0" max="3" value="${chosen}"><button class="mini-btn" id="listApply" type="button">تطبيق</button></div></div>`;
   }
@@ -385,6 +438,8 @@ function flowDescription(){
   syncLiveLessonInputs();
   const lessonTitle = document.documentElement.lang === 'en' ? (current.titleEn ?? current.title) : current.title;
   const templates={
+    strings: "Index the four letters of Code from 0 to 3. Read C at index 0, count four letters, then join Code and Lab and print CodeLab.",
+    maps: "Show Ali with value 2. Read Ali into ali, add Noor with value 3 while retaining Ali, then print the saved value 2.",
     io:`A user types the name “${userName}” into a simple input field. The value travels as a glowing token into a program memory box named name. The program combines it with “Hello,” and reveals “Hello, ${userName}!” in a terminal. Show the sequence input → processing → output.`,
     data:'Animate three values entering separate memory boxes: the text “Ali” into name, the number 92 into score, and the boolean True into passed. Show each value as a distinct data token, then label the types string, integer, and boolean.',
     operators:`Show two number tokens, ${labState.operandA} and ${labState.operandB}, moving into a plus operator. They combine into ${labState.operandA+labState.operandB}. Then compare the result with ${labState.threshold}; resolve to ${labState.operandA+labState.operandB>labState.threshold?'True':'False'}.`,
@@ -395,7 +450,7 @@ function flowDescription(){
     debug:`Show three price tokens 4, 9 and 2 entering a loop. A variable named total ${labState.fixed?'accumulates 4, then 13, then 15 using +=; the final output 15 matches the expected value 15, shown with a green check':'is replaced on every pass: 4, then 9, then 2; the final output 2 does not match the expected value 15, and the mismatch is highlighted'}. Label the three steps expected, actual, and trace.`,
     list:`Show a list with indices 0–3 and values ${labState.listValues.join(', ')}. Move a pointer to index ${labState.listIndex}, select ${labState.listValues[labState.listIndex]}, and pass it to a terminal.`,
   };
-  return `Create a polished 8-second 16:9 educational motion-graphics clip explaining the programming concept “${lessonTitle}”.\n\nVisual style: precise 2D motion design, deep navy background, restrained teal and cyan highlights, clean geometric shapes, smooth eased movement, clear spacing, one continuous scene, no camera shake, no watermark.\n\nSequence: ${templates[current.id]}\n\nAccuracy: preserve the described order and exact values. Use only the labels and numbers specified. Keep text short and clean; do not invent code, steps, values, or extra objects. No voiceover or music.`;
+  return `Create a polished 8-second 16:9 educational motion-graphics clip explaining the programming concept “${lessonTitle}”.\n\nVisual style: precise 2D motion design, deep navy background, restrained teal and cyan highlights, clean geometric shapes, smooth eased movement, clear spacing, one continuous scene, no camera shake, no watermark.\n\nSequence: ${templates[current.id] ?? current.subtitle}\n\nAccuracy: preserve the described order and exact values. Use only the labels and numbers specified. Keep text short and clean; do not invent code, steps, values, or extra objects. No voiceover or music.`;
 }
 function showPrompt(){const card=$('promptCard');if(card)card.hidden=false;if($('promptText'))$('promptText').textContent=flowDescription();document.dispatchEvent(new CustomEvent('khatwa:inputs-change',{detail:{lessonId:current.id}}));}
 async function copyPrompt(){syncLiveLessonInputs();const text=flowDescription();if($('promptText'))$('promptText').textContent=text;try{await navigator.clipboard.writeText(text)}catch(error){const temp=document.createElement('textarea');temp.value=text;temp.style.position='fixed';temp.style.opacity='0';document.body.appendChild(temp);temp.select();document.execCommand('copy');temp.remove()}$('toast').textContent='نُسخ نص المشهد — الصقه في Google Flow';$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200);document.dispatchEvent(new CustomEvent('khatwa:flow-copied',{detail:{lessonId:current.id,text}}))}

@@ -1,4 +1,4 @@
-/* خُطوة — المسار التعليمي التفاعلي (4 وحدات · 13 درساً) والمساحة المخصّصة لنصوص Google Flow */
+/* خُطوة — المسار التعليمي التفاعلي (4 وحدات · 15 درساً) والمساحة المخصّصة لنصوص Google Flow */
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -13,7 +13,7 @@
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
   };
 
-  /* ---------- هيكل الوحدات الأربع والدروس الـ 13 بالترتيب الفعلي ---------- */
+  /* ---------- هيكل الوحدات الأربع والدروس الـ 15 بالترتيب الفعلي ---------- */
   const UNITS = [
     {
       num: 1,
@@ -23,7 +23,8 @@
       lessons: [
         { num: 1, kind: 'code', id: 'io' },
         { num: 2, kind: 'code', id: 'data' },
-        { num: 3, kind: 'code', id: 'operators' }
+        { num: 3, kind: 'code', id: 'strings' },
+        { num: 4, kind: 'code', id: 'operators' }
       ]
     },
     {
@@ -32,9 +33,9 @@
       title: ['القرارات والتكرار', 'Decisions & Loops'],
       sub: ['توجيه مسار البرنامج بالشروط، وتكرار التعليمات بحلقتي for وwhile.', 'Choose execution paths with conditions and repeat steps with for and while loops.'],
       lessons: [
-        { num: 4, kind: 'code', id: 'if' },
-        { num: 5, kind: 'code', id: 'for' },
-        { num: 6, kind: 'code', id: 'while' }
+        { num: 5, kind: 'code', id: 'if' },
+        { num: 6, kind: 'code', id: 'for' },
+        { num: 7, kind: 'code', id: 'while' }
       ]
     },
     {
@@ -43,9 +44,10 @@
       title: ['التنظيم والقوائم والتصحيح', 'Functions, Lists & Debugging'],
       sub: ['تجميع التعليمات في دوال، فهرسة القوائم، وعزل الأخطاء البرمجية وإصلاحها.', 'Bundle reusable functions, index lists and arrays, and isolate and fix bugs.'],
       lessons: [
-        { num: 7, kind: 'code', id: 'function' },
-        { num: 8, kind: 'code', id: 'list' },
-        { num: 9, kind: 'code', id: 'debug' }
+        { num: 8, kind: 'code', id: 'function' },
+        { num: 9, kind: 'code', id: 'list' },
+        { num: 10, kind: 'code', id: 'maps' },
+        { num: 11, kind: 'code', id: 'debug' }
       ]
     },
     {
@@ -54,10 +56,10 @@
       title: ['التعامل مع الذكاء الاصطناعي', 'Working with AI'],
       sub: ['صياغة الطلبات بوضوح، حفظ المهارات المتكررة، حلقة التغذية الراجعة، ودورك كحلقة وصل.', 'Write clear prompts, save reusable skills, iterate with specific feedback, and orchestrate safely.'],
       lessons: [
-        { num: 10, kind: 'ai', id: 'prompt' },
-        { num: 11, kind: 'ai', id: 'skill' },
-        { num: 12, kind: 'ai', id: 'loop' },
-        { num: 13, kind: 'ai', id: 'human' }
+        { num: 12, kind: 'ai', id: 'prompt' },
+        { num: 13, kind: 'ai', id: 'skill' },
+        { num: 14, kind: 'ai', id: 'loop' },
+        { num: 15, kind: 'ai', id: 'human' }
       ]
     }
   ];
@@ -362,7 +364,7 @@
     if (stats.allDone) {
       $('pathHeroEyebrow').textContent = tr('أحسنت! أكملت جميع الوحدات الأربع', 'Well done! All 4 units completed');
       $('pathHeroTitle').textContent = tr(`مراجعة الدرس ${numStr}: ${meta.title}`, `Review Lesson ${numStr}: ${meta.title}`);
-      $('pathHeroSub').textContent = tr('أنهيت المسار المكوّن من 13 درساً. يمكنك مراجعة أي درس أو تجربة قيم جديدة في المختبر في أي وقت.', 'You completed all 13 lessons. Revisit any lesson node below or experiment with new values anytime.');
+      $('pathHeroSub').textContent = tr('أنهيت المسار المكوّن من 15 درساً. يمكنك مراجعة أي درس أو تجربة قيم جديدة في المختبر في أي وقت.', 'You completed all 15 lessons. Revisit any lesson node below or experiment with new values anytime.');
       $('pathContinueLabel').textContent = tr(`مراجعة الدرس ${numStr}`, `Review Lesson ${numStr}`);
     } else if (!stats.hasStarted) {
       $('pathHeroEyebrow').textContent = tr(`ابدأ من هنا · الوحدة ${ctaItem.unitNum}: ${unitTitle}`, `Start here · Unit ${ctaItem.unitNum}: ${unitTitle}`);
@@ -558,7 +560,7 @@
     }
 
     if ($('wsPickerMenu')) {
-      $('wsPickerMenu').setAttribute('aria-label', tr('قائمة الدروس (13)', 'All 13 lessons'));
+      $('wsPickerMenu').setAttribute('aria-label', tr('قائمة الدروس (15)', 'All 15 lessons'));
       $('wsPickerMenu').hidden = !wsPickerOpen;
       $('wsPickerMenu').innerHTML = UNITS.map(unit => {
         const uBadge = tr(`الوحدة ${unit.num}`, `Unit ${unit.num}`);
@@ -604,7 +606,7 @@
     }
 
     /* شريط الخطوة التالية أسفل الدرس */
-    $('lessonBottomPathBtn').textContent = tr('عرض المسار (13)', 'View path (13)');
+    $('lessonBottomPathBtn').textContent = tr('عرض المسار (15)', 'View path (15)');
     if (next) {
       const nextMeta = getLessonMeta(next);
       $('lessonNextEyebrow').textContent = tr('الخطوة التالية في المسار', 'Next step on the path');
@@ -613,7 +615,7 @@
       $('lessonContinueNextBtn').dataset.targetKey = next.key;
     } else {
       $('lessonNextEyebrow').textContent = tr('نهاية المسار التعليمي', 'End of learning path');
-      $('lessonNextTitle').textContent = tr('وصلت إلى الدرس الأخير (13 / 13)', 'You reached the final lesson (13 / 13)');
+      $('lessonNextTitle').textContent = tr('وصلت إلى الدرس الأخير (15 / 15)', 'You reached the final lesson (15 / 15)');
       $('lessonContinueNextLabel').textContent = tr('العودة إلى المسار', 'Back to learning path');
       $('lessonContinueNextBtn').dataset.targetKey = '';
     }
@@ -659,7 +661,7 @@
       `Back to Lesson ${pad2(curCodeItem.num)}`
     );
 
-    $('flowPickerLabel').textContent = tr('اختر الدرس المرئي (01 — 09):', 'Select visual lesson (01 — 09):');
+    $('flowPickerLabel').textContent = tr('اختر الدرس المرئي (01 — 11):', 'Select visual lesson (01 — 11):');
     const pillsWrap = $('flowLessonPills');
     pillsWrap.setAttribute('aria-label', tr('دروس مشاهد Google Flow', 'Google Flow visual lessons'));
     pillsWrap.innerHTML = codeItems.map(item => {
@@ -767,7 +769,7 @@
     activateLesson(stats.ctaItem, { focusHeading: true });
   });
 
-  /* النقر والتنقّل بلوحة المفاتيح على الدروس الدائرية الـ 13 */
+  /* النقر والتنقّل بلوحة المفاتيح على الدروس الدائرية الـ 15 */
   $('pathUnits').addEventListener('click', e => {
     const btn = e.target.closest('[data-open-key]');
     if (!btn) return;
@@ -793,7 +795,7 @@
   $('backToPathBtn').addEventListener('click', () => setView('path', { focusTarget: true }));
   $('lessonBottomPathBtn').addEventListener('click', () => setView('path', { focusTarget: true }));
 
-  /* مبدّل الدروس السريع المدمج في شريط الدرس (01 — 13) */
+  /* مبدّل الدروس السريع المدمج في شريط الدرس (01 — 15) */
   if ($('wsPickerBtn') && $('wsPickerMenu')) {
     $('wsPickerBtn').addEventListener('click', () => {
       wsPickerOpen = !wsPickerOpen;

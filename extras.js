@@ -24,7 +24,7 @@
     'خُطوة': 'Khatwa',
     'خ': 'K',
     '9 مفاهيم · 4 لغات': '9 concepts · 4 languages',
-    '13 درساً · 4 وحدات · 4 لغات': '13 lessons · 4 units · 4 languages',
+    '15 درساً · 4 وحدات · 4 لغات': '15 lessons · 4 units · 4 languages',
     'الإعدادات': 'Settings',
     'ألوان الموقع': 'Site theme',
     'ورقي': 'Paper',
@@ -92,6 +92,8 @@
 
   /* ---------- نصوص الدروس بالإنجليزي ---------- */
   const EN = {
+    strings: {"title":"Strings","group":"Working with text","sub":"Pick a character, count the characters, and join two strings.","note":"Indexing starts at 0, and joining strings does not add a space automatically."},
+    maps: {"title":"Dictionary / Map","group":"Organizing data by key","sub":"Read a value by key, then add a new key and value.","note":"Read by key, not by cell position. Check that the key exists before reading; don’t assume its value is zero."},
     io: { title: 'Input and Output', group: 'Talking to the program', sub: 'A program takes in some information, processes it, then shows a result.', note: 'Most programs deal with data coming in and results going out. In Python we use <b>input()</b> to receive and <b>print()</b> to output.' },
     data: { title: 'Variables and Data Types', group: 'Storing information', sub: 'Names tie data to values so the program can use them.', note: 'A variable is a name for a value kept in memory. Text, numbers and booleans are different types, but storing a value under a name exists in many languages.' },
     operators: { title: 'Operators and Expressions', group: 'Processing information', sub: 'Operators turn values into a result or a decision.', note: 'A program applies arithmetic and comparisons to values. Adding and comparing work the same way even when some symbols or syntax rules differ.' },
@@ -103,6 +105,14 @@
     list: { title: 'Lists and Arrays', group: 'Grouping data', sub: 'Store several values in one collection and fetch one by its position.', note: 'A list or array stores a group of items under one name. We reach an item by its index; many languages count from zero.' }
   };
   const STEP = {
+    'strings:fill': () => "Store Code in word.",
+    'strings:select': () => "Index 0 selects C.",
+    'strings:count': () => "The length is 4; the last index is 3.",
+    'strings:join': () => "Join the strings and print CodeLab with no space.",
+    'maps:fill': () => "Create a map with key Ali and value 2.",
+    'maps:select': () => "Read Ali’s value and store it in ali.",
+    'maps:add': () => "Add Noor with value 3 without changing Ali.",
+    'maps:print': () => "Print the value stored in ali: 2.",
     'io:ask': () => 'The program asks for a name and waits for the user to type.',
     'io:receive': () => `The name ${userName} was entered, so it is stored in the variable name.`,
     'io:answer': () => 'The program builds the message and shows it in the output window.',
@@ -166,6 +176,14 @@
 
   /* ---------- التمارين (فصحى مبسطة وواضحة) ---------- */
   const EX = {
+    strings: [
+      {"ar":"ما أول حرف في Code وما فهرسه؟","en":"What is the first character of Code, and what is its index?","o":{"ar":["الحرف C عند 0","الحرف C عند 1","الحرف o عند 0"],"en":["C at 0","C at 1","o at 0"]},"a":0,"ea":"الفهرسة تبدأ من صفر.","ee":"Indexing starts at zero."},
+      {"ar":"ما طول Code وماذا يطبع دمجه مع Lab؟","en":"What is the length of Code, and what prints when it is joined with Lab?","o":{"ar":["الطول 3 والناتج CodeLab","الطول 4 والناتج Code Lab","الطول 4 والناتج CodeLab"],"en":["Length 3, output CodeLab","Length 4, output Code Lab","Length 4, output CodeLab"]},"a":2,"ea":"النص أربعة أحرف والدمج لا يضيف مسافة.","ee":"The string has four characters, and joining adds no space."}
+    ],
+    maps: [
+      {"ar":"بعد إضافة Noor: 3، ما قيمة المفتاح Ali؟","en":"After adding Noor: 3, what is the value for the key Ali?","o":{"ar":["العدد 3","العدد 2","المفتاح محذوف"],"en":["The number 3","The number 2","The key was removed"]},"a":1,"ea":"انضاف زوج جديد، وقيمة Ali ما تغيّرت.","ee":"Adding a new pair did not change Ali’s value."},
+      {"ar":"المفتاح Sara غير موجود. ماذا تفعل قبل قراءة قيمته؟","en":"The key Sara is missing. What should you do before reading its value?","o":{"ar":["تحقّق من وجود المفتاح","افترض أن قيمته صفر","اقرأ أول خلية بدلاً منه"],"en":["Check whether the key exists","Assume its value is zero","Read the first cell instead"]},"a":0,"ea":"المفتاح الغائب ما عنده قيمة مخزّنة.","ee":"A missing key has no stored value."}
+    ],
     io: [
       { ar: 'إذا كان <code>name = "Sara"</code>، ماذا يطبع <code>print("Hello, " + name)</code>؟', en: 'If <code>name = "Sara"</code>, what does <code>print("Hello, " + name)</code> print?', o: ['Hello, Sara', 'Hello, name', 'Hello,Sara', 'Sara'], a: 0, ea: 'عامل + يدمج النص مع قيمة المتغير، لا مع اسمه.', ee: 'The + joins the text with the variable\'s value, not its name.' },
       { ar: 'أي دالة في Python تستقبل نصاً من المستخدم؟', en: 'Which Python function reads text from the user?', o: ['print()', 'input()', 'len()', 'range()'], a: 1, ea: 'تنتظر الدالة input() إدخال المستخدم وتُرجع ما كتبه.', ee: 'input() waits for the user and returns what was typed.' }

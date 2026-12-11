@@ -627,7 +627,7 @@ body.is-playing .flow-arrow,body.is-playing .motion-line:after,body.is-playing .
   color:var(--on-accent);
 }
 
-/* ---------- المسار التعليمي المترابط (4 وحدات · 13 درساً دائرياً) ---------- */
+/* ---------- المسار التعليمي المترابط (4 وحدات · 15 درساً دائرياً) ---------- */
 .learning-path-view{
   max-width:820px;
   margin:18px auto 0;
@@ -1994,7 +1994,7 @@ dialog.modal-sheet::backdrop{
 .unit-jump-count{font:700 12px var(--mono);color:var(--clay);unicode-bidi:isolate}
 .unit-jump-pill.is-done .unit-jump-count{color:var(--olive)}
 
-/* مبدّل الدروس المدمج في شريط الدرس (01 — 13) */
+/* مبدّل الدروس المدمج في شريط الدرس (01 — 15) */
 .workspace-bar{position:relative}
 .ws-back-short{display:none}
 .ws-step-arrow{font-family:var(--mono);font-size:14px;line-height:1}
@@ -2799,3 +2799,9 @@ html.i18n-pending body{visibility:hidden;animation:i18n-reveal 0s 2.5s forwards}
   .if-gate-result{font-size:11px;padding:2px 6px}
 }
 
+
+.collection-scene .array-cell.marked{outline:2px solid var(--clay);outline-offset:-2px}
+.collection-scene .array-cell span{position:absolute;bottom:2px;font:600 10px var(--font)}
+.collection-vars{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-block:12px}
+
+.collection-code .code-line{white-space:pre-wrap;overflow-wrap:anywhere}
