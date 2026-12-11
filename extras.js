@@ -355,6 +355,9 @@
       ['guideTask3Title', 'ربط عقدة بسطر', 'Link node to line'],
       ['guideTask3Body', 'في «مسار التنفيذ»، ابدأ بمثال واضغط أي خطوة في المخطط أو أي سطر في مفتّش الأسطر لتحديدهما معاً.', 'In Execution view, start with an example and click any diagram node or line in the line inspector to highlight both.'],
       ['guideTask4Title', 'تتبّع قيمة', 'Trace a value'],
+      ['guideTask5Title', 'الخصوصية والأمان', 'Privacy and security'],
+      ['guideTask5Body', 'كودك يُنفَّذ محلياً داخل متصفحك ولا يُرسل لأي خادم.', 'Your code runs locally in your browser and is never sent to a server.'],
+      ['guideTask5Link', 'ما الذي يحمي الموقع', 'What protects the site'],
       ['guideTask4Body', 'في «محاكي الكود»، اضغط «شغّل» لتتبّع المتغيرات والمصفوفات وMap وناتج الطباعة خطوة بخطوة داخل بيئة معزولة.', 'In Code simulator, click Run to inspect variables, arrays, Maps, and console output step by step in an isolated sandbox.']
     ];
     for (const [id, ar, enTxt] of tasks) {
