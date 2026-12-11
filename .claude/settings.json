@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "for f in *.js; do [ -e \"$f\" ] || continue; node --check \"$f\" 1>&2 || exit 2; done; if [ -d tests ]; then node --test tests/ 1>&2 || exit 2; fi"
+          }
+        ]
+      }
+    ]
+  }
+}
