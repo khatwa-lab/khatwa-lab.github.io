@@ -115,6 +115,10 @@
         <span id="navExecLabel">مسار التنفيذ</span>
         <span class="mode-pill" id="navExecPill" dir="ltr">Python</span>
       </button>
+      <button class="mode-tab" id="navTraceBtn" type="button" data-trace-tab="1">
+        <span id="navTraceLabel">محاكي الكود</span>
+        <span class="mode-pill" id="navTracePill" dir="ltr">JS</span>
+      </button>
     </nav>
 
     <section class="learning-path-view" id="learningPathView" aria-labelledby="pathHeroTitle">
@@ -521,6 +525,131 @@
       </div>
     </section>
 
+    <section class="tp-view" id="tracePlayerView" aria-labelledby="tpTitle" hidden>
+      <div class="exec-head tp-head panel">
+        <div class="exec-head-top">
+          <div class="exec-head-copy">
+            <div class="eyebrow" id="tpEyebrow">يُنفَّذ الكود محلياً داخل بيئة معزولة بجهازك فقط، ولا يُرسل لأي خادم</div>
+            <h2 id="tpTitle" tabindex="-1">محاكي الكود التفاعلي (JavaScript)</h2>
+            <p id="tpSub">شغّل الكود خطوة بخطوة وشاهد تغيّر المتغيرات والمصفوفات والقواميس وناتج الطباعة في وقتها الفعلي.</p>
+          </div>
+          <div class="exec-head-tools tp-head-tools">
+            <span class="tp-engine-badge" id="tpEngineStatus" role="status" aria-live="polite">
+              <span class="tp-status-mark" id="tpEngineMark" aria-hidden="true">●</span>
+              <span id="tpEngineText">جاهز للتشغيل</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="exec-starters-bar">
+          <span class="flow-picker-label" id="tpStartersLabel">أمثلة البدء (JavaScript):</span>
+          <div class="exec-starters-row">
+            <div class="flow-lesson-pills exec-starter-pills" id="tpStarterPills" role="group" aria-label="أمثلة بدء JavaScript"></div>
+            <div class="exec-utility-btns">
+              <button class="btn btn-play mini-btn" id="tpRunBtn" type="button">▶ شغّل</button>
+              <button class="btn btn-soft mini-btn" id="tpResetExampleBtn" type="button">إعادة المثال</button>
+              <button class="btn btn-soft mini-btn" id="tpClearBtn" type="button">مسح</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="exec-progress-bar tp-loading-bar panel" id="tpLoadingBar" role="status" aria-live="polite" hidden>
+        <div class="exec-progress-info">
+          <i class="exec-spinner" aria-hidden="true"></i>
+          <span id="tpLoadingText">جارٍ تحميل المحرك...</span>
+        </div>
+      </div>
+
+      <div class="exec-diag-card panel" id="tpDiagCard" role="alert" hidden>
+        <div class="exec-diag-top">
+          <span class="exec-diag-badge" id="tpDiagBadge"></span>
+          <code class="exec-diag-loc" id="tpDiagLoc" dir="ltr"></code>
+        </div>
+        <p class="exec-diag-msg" id="tpDiagMsg"></p>
+        <small class="exec-diag-hint" id="tpDiagHint"></small>
+        <div class="exec-diag-actions">
+          <button class="btn btn-soft mini-btn" id="tpDiagJumpBtn" type="button">انتقل إلى السطر</button>
+        </div>
+      </div>
+
+      <div class="tp-grid">
+        <section class="tp-code-card panel" id="tpCodePane" aria-labelledby="tpCodeCardTitle">
+          <div class="card-header exec-pane-header">
+            <div>
+              <b id="tpCodeCardTitle">محرّر كود JavaScript</b>
+              <small id="tpCodeCardSub">اكتب كودك ثم اضغط «شغّل» لتتبّعه سطراً بسطر</small>
+            </div>
+            <span class="run-state exec-line-pill" id="tpActiveLineBadge" hidden>▶ السطر 1</span>
+          </div>
+
+          <div class="tp-editor-shell" dir="ltr">
+            <div class="tp-gutter" id="tpGutter" aria-hidden="true">1</div>
+            <div class="tp-editor-stack">
+              <pre class="tp-highlight-layer" id="tpHighlightLayer" aria-hidden="true"></pre>
+              <label class="exec-sr-only" for="tpCodeInput" id="tpCodeInputLabel">محرّر كود JavaScript</label>
+              <textarea class="tp-textarea" id="tpCodeInput" dir="ltr" rows="10" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+            </div>
+          </div>
+
+          <div class="tp-lines-panel" id="tpLinesPanel" dir="ltr" tabindex="0" role="region" aria-label="تتبّع أسطر الكود">
+            <div class="tp-lines-list" id="tpLinesList"></div>
+          </div>
+        </section>
+
+        <section class="tp-stage-card panel" id="tpStagePane" aria-labelledby="tpStageTitle">
+          <div class="card-header exec-pane-header">
+            <div>
+              <b id="tpStageTitle">مشهد الخطوة والمتغيرات</b>
+              <small id="tpStepCounter" role="status" aria-live="polite">الخطوة 0 من 0</small>
+            </div>
+            <div class="tp-depth-pill" id="tpDepthBadge" aria-live="polite">
+              <span class="tp-depth-bars" id="tpDepthBars" aria-hidden="true">▪</span>
+              <span id="tpDepthText">المستوى 0 (عام)</span>
+            </div>
+          </div>
+
+          <div class="tp-controls" id="tpControls" role="region" aria-label="أدوات تشغيل الخطوات">
+            <div class="tp-transport-row">
+              <button class="btn btn-play mini-btn" id="tpPlayBtn" type="button" disabled>▶ تشغيل تلقائي</button>
+              <button class="btn btn-soft mini-btn" id="tpPrevBtn" type="button" disabled>السابقة</button>
+              <button class="btn btn-soft mini-btn" id="tpNextBtn" type="button" disabled>التالية</button>
+              <button class="btn btn-soft mini-btn" id="tpRestartBtn" type="button" disabled>↺ إعادة</button>
+            </div>
+            <div class="tp-scrubber-row">
+              <label class="exec-sr-only" for="tpStepSlider" id="tpSliderLabel">شريط التنقّل بين الخطوات</label>
+              <input class="tp-slider" id="tpStepSlider" type="range" min="1" max="1" value="1" disabled>
+              <div class="tp-speed-group" id="tpSpeedGroup" role="group" aria-label="سرعة التشغيل">
+                <button class="tp-speed-btn" type="button" data-speed="1400" aria-pressed="false" dir="ltr">0.5×</button>
+                <button class="tp-speed-btn is-active" type="button" data-speed="800" aria-pressed="true" dir="ltr">1×</button>
+                <button class="tp-speed-btn" type="button" data-speed="450" aria-pressed="false" dir="ltr">1.5×</button>
+                <button class="tp-speed-btn" type="button" data-speed="240" aria-pressed="false" dir="ltr">2×</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="tp-event-banner" id="tpEventBanner" hidden>
+            <span class="tp-event-chip" id="tpEventChip"></span>
+            <code class="tp-event-code" id="tpEventCode" dir="ltr"></code>
+          </div>
+
+          <div class="tp-stage-body" id="tpStageBody">
+            <div class="tp-empty-state" id="tpEmptyState">اضغط «شغّل» لبدء تتبّع الكود خطوة بخطوة.</div>
+
+            <div class="tp-vars-section" id="tpVarsSection" hidden>
+              <div class="tp-section-label" id="tpVarsLabel">المتغيرات في هذه الخطوة</div>
+              <div class="tp-vars-grid" id="tpVarsGrid"></div>
+            </div>
+
+            <div class="tp-output-section" id="tpOutputSection" hidden>
+              <div class="tp-section-label" id="tpOutputLabel">لوحة الناتج (console.log)</div>
+              <div class="tp-console-box" id="tpConsoleBox" dir="ltr" role="log" aria-live="polite"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
     <footer class="lesson-footer"><span>الفكرة مشتركة بين لغات عديدة؛ والمثال هنا يوضّحها بصياغة Python أو JavaScript أو Java أو &#x2066;C++&#x2069;.</span><span class="creator-credit">تم إنشاء الموقع بواسطة المهندس محمد رشيد حميد · <a id="creatorLink" href="https://www.instagram.com/m7.ai.g/" target="_blank" rel="noopener noreferrer" aria-label="حساب إنستغرام المهندس محمد رشيد حميد: @m7.ai.g">@m7.ai.g</a></span><span>خُطوة <i>·</i> مختبر بصري</span></footer>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -530,6 +659,8 @@
   <script src="ai-track.js"></script>
   <script src="exec-worker.js"></script>
   <script src="execution-view.js"></script>
+  <script>window.__khatwaInitialHash = location.hash;</script>
   <script src="learning-path.js"></script>
+  <script src="trace-player.js"></script>
 </body>
 </html>
