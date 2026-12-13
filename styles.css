@@ -3626,3 +3626,11 @@ html[lang="en"] .sec-link [data-l="ar"],html:not([lang="en"]) .sec-link [data-l=
 @media (prefers-reduced-motion: reduce) {
   .tp-flow-edge.is-active polyline, .tp-flow-node.is-active :is(rect,polygon) { filter: none; }
 }
+
+/* The simulator uses the same theme tokens as the site's other workspaces. */
+.tp-language-bar { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .75rem; margin-block:0 .6rem; }
+.tp-language-bar select { min-block-size:44px; max-inline-size:100%; padding:.3rem .65rem; border:1px solid var(--line2); border-radius:.5rem; background:var(--editor); color:var(--ink); font:inherit; }
+.tp-language-bar select:focus-visible, .tp-writing-guide summary:focus-visible { outline:3px solid var(--clay); outline-offset:2px; }
+.tp-language-bar p { flex:1 1 100%; margin:0; color:var(--ink2); font-size:.84rem; }
+.tp-writing-guide { margin-block:.75rem; }
+.tp-view [hidden] { display:none !important; }

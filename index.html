@@ -621,6 +621,17 @@
             <span class="run-state exec-line-pill" id="tpActiveLineBadge" hidden>▶ السطر 1</span>
           </div>
 
+          <div class="tp-language-bar">
+            <label for="tpLanguage" id="tpLanguageLabel">لغة الكود</label>
+            <select id="tpLanguage" dir="ltr" aria-describedby="tpRuntimeNote">
+              <option value="javascript">JavaScript</option>
+              <option value="python">Python</option>
+              <option value="cpp">C++</option>
+            </select>
+            <small id="tpEditorFilename" dir="ltr">main.js</small>
+            <p id="tpRuntimeNote" role="status"></p>
+          </div>
+
           <div class="tp-editor-shell" dir="ltr">
             <div class="tp-gutter" id="tpGutter" aria-hidden="true">1</div>
             <div class="tp-editor-stack">
@@ -629,6 +640,12 @@
               <textarea class="tp-textarea" id="tpCodeInput" dir="ltr" rows="10" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
             </div>
           </div>
+
+          <details class="exec-writing-guide tp-writing-guide" id="tpWritingGuide">
+            <summary class="disclosure-bar" id="tpWritingLabel">ساعدني أكتب</summary>
+            <p class="exec-hint-text" id="tpWritingHint" role="status"></p>
+            <button class="btn btn-soft mini-btn" id="tpInsertPrint" type="button">أدرج أمر طباعة</button>
+          </details>
 
           <div class="tp-lines-panel" id="tpLinesPanel" dir="ltr" tabindex="0" role="region" aria-label="تتبّع أسطر الكود">
             <div class="tp-lines-list" id="tpLinesList"></div>

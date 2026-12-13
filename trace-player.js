@@ -96,6 +96,33 @@
     }
   ]);
 
+  // The selector supports independent drafts. A runtime must opt in; never run another
+  // language through QuickJS, and never present a writing-only draft as executable.
+  const EDITOR_LANGUAGES = Object.freeze({
+    javascript: Object.freeze({ label: 'JavaScript', filename: 'main.js', print: 'console.log("Hello");', initial: STARTER_EXAMPLES[0].code, runtime: true }),
+    python: Object.freeze({ label: 'Python', filename: 'main.py', print: 'print("Hello")', initial: 'total = 0\nfor i in range(3):\n    total += i\nprint(total)', runtime: false }),
+    cpp: Object.freeze({"label":"C++","filename":"main.cpp","print":"std::cout << \"Hello\" << '\\n';","initial":"#include <iostream>\n\nint main() {\n    std::cout << \"Hello\" << '\\n';\n    return 0;\n}","runtime":false})
+  });
+
+  function getWritingHint(langId, source, diagnostic) {
+    const language = EDITOR_LANGUAGES[langId];
+    if (!language) return { ar: 'اختر لغة أولاً.', en: 'Choose a language first.' };
+    if (!String(source || '').trim()) {
+      if (langId === 'cpp') return { ar: 'ابدأ بتضمين iostream ثم اكتب دالة main، وضع أمر الطباعة بداخلها.', en: 'Include iostream, write a main function, then put the print command inside main.' };
+      return { ar: 'جرّب: ' + language.print, en: 'Try: ' + language.print };
+    }
+    if (langId === 'javascript' && diagnostic) {
+      const line = Number(diagnostic.line);
+      return {
+        ar: (Number.isInteger(line) && line > 0 ? 'السطر ' + line + ': ' : '') + 'راجع رسالة التشخيص وتأكد من إغلاق الأقواس وعلامات الاقتباس.',
+        en: (Number.isInteger(line) && line > 0 ? 'Line ' + line + ': ' : '') + 'Check the diagnostic and verify that brackets and quotes are closed.'
+      };
+    }
+    if (langId === 'python') return { ar: 'حط نقطتين بعد الشرط أو الحلقة، وخلّ أوامر الكتلة مزاحة بمسافات متساوية.', en: 'End a condition or loop header with a colon and indent its body consistently.' };
+    if (langId === 'cpp') return { ar: 'اكتب الأوامر داخل main، واختم أمر الطباعة بفاصلة منقوطة.', en: 'Put statements inside main and end the print statement with a semicolon.' };
+    return { ar: 'اكتب أمر واحد بكل سطر. استخدم Ctrl+Enter للتشغيل ومتابعة السطر والقيم.', en: 'Write one statement per line. Use Ctrl+Enter to run and follow the line and variable values.' };
+  }
+
   /* ---------- أدوات التهريب والتلوين الخفيف (مطابق لأسلوب highlightJavaScriptLine في execution-view.js) ---------- */
   function esc(str) {
     return String(str == null ? '' : str)
@@ -569,6 +596,8 @@
     const state = {
       active: false,
       activeExampleId: STARTER_EXAMPLES[0].id,
+      editorLanguage: 'javascript',
+      editorDrafts: Object.fromEntries(Object.entries(EDITOR_LANGUAGES).map(([id,lang]) => [id,lang.initial])),
       source: STARTER_EXAMPLES[0].code,
       trace: null,
       stepIndex: 0,
@@ -893,11 +922,13 @@
     }
 
     function warmupEngine() {
+      if (!EDITOR_LANGUAGES[state.editorLanguage].runtime) return;
       if (state.workerReady || state.workerLoading) return;
       sendWorkerRequest({ type: 'warmup' }, 'جارٍ تحميل المحرك...', 'Loading engine...');
     }
 
     function runTrace() {
+      if (!EDITOR_LANGUAGES[state.editorLanguage].runtime) return;
       invalidateRun();
       const input = $('tpCodeInput');
       state.source = input ? input.value : state.source;
@@ -917,12 +948,13 @@
       if (!input || !gutter || !layer) return;
       const text = input.value.replace(/\r\n?/g, '\n');
       state.source = text;
+      state.editorDrafts[state.editorLanguage] = text;
       const lines = text.split('\n');
       const nums = [];
       const highlighted = [];
       for (let i = 0; i < lines.length; i++) {
         nums.push(String(i + 1));
-        highlighted.push(highlightJavaScriptLine(lines[i]));
+        highlighted.push(state.editorLanguage === 'javascript' ? highlightJavaScriptLine(lines[i]) : esc(lines[i]));
       }
       gutter.textContent = nums.join('\n');
       layer.innerHTML = highlighted.join('\n') + '\n';
@@ -959,14 +991,13 @@
           'Code runs locally inside an isolated sandbox on your device only, and is never sent to any server'
         );
       }
-      if ($('tpTitle')) $('tpTitle').textContent = tr('محاكي الكود التفاعلي (JavaScript)', 'Interactive Code Simulator (JavaScript)');
+      if ($('tpTitle')) $('tpTitle').textContent = tr('محاكي الكود التفاعلي', 'Interactive Code Simulator');
       if ($('tpStartersLabel')) $('tpStartersLabel').textContent = tr('أمثلة البدء (JavaScript):', 'Starter examples (JavaScript):');
       if ($('tpStarterPills')) $('tpStarterPills').setAttribute('aria-label', tr('أمثلة بدء JavaScript', 'JavaScript starter examples'));
       if ($('tpRunBtn')) $('tpRunBtn').innerHTML = ico('play') + ' ' + esc(tr('شغّل', 'Run'));
       if ($('tpResetExampleBtn')) $('tpResetExampleBtn').textContent = tr('إعادة المثال', 'Reset example');
       if ($('tpClearBtn')) $('tpClearBtn').textContent = tr('مسح', 'Clear');
-      if ($('tpCodeCardTitle')) $('tpCodeCardTitle').textContent = tr('محرّر كود JavaScript', 'JavaScript Code Editor');
-      if ($('tpCodeInputLabel')) $('tpCodeInputLabel').textContent = tr('محرّر كود JavaScript', 'JavaScript code editor');
+      renderEditorLanguage();
       if ($('tpLinesPanel')) $('tpLinesPanel').setAttribute('aria-label', tr('تتبّع أسطر الكود', 'Code line execution tracker'));
       if ($('tpStageTitle')) $('tpStageTitle').textContent = tr('مشهد الخطوة والمتغيرات', 'Step Stage & Variables');
       if ($('tpControls')) $('tpControls').setAttribute('aria-label', tr('أدوات تشغيل الخطوات', 'Step playback controls'));
@@ -1117,9 +1148,52 @@
       }).join('');
     }
 
+    function renderWritingGuide() {
+      const langId = state.editorLanguage;
+      const hint = getWritingHint(langId, state.source, state.trace?.diagnostic);
+      $('tpWritingLabel').textContent = tr('ساعدني أكتب', 'Help me write');
+      $('tpInsertPrint').textContent = tr('أدرج أمر طباعة', 'Insert a print statement');
+      $('tpWritingHint').textContent = tr(hint.ar, hint.en);
+    }
+
+    function renderEditorLanguage() {
+      const lang = EDITOR_LANGUAGES[state.editorLanguage];
+      $('tpLanguageLabel').textContent = tr('لغة الكود', 'Code language');
+      $('tpLanguage').value = state.editorLanguage;
+      $('tpEditorFilename').textContent = lang.filename;
+      $('tpCodeCardTitle').textContent = tr('محرّر كود ' + lang.label, lang.label + ' Code Editor');
+      $('tpCodeInputLabel').textContent = $('tpCodeCardTitle').textContent;
+      $('tpRuntimeNote').textContent = lang.runtime
+        ? tr('الكتابة والتشغيل متاحان', 'Writing and execution available')
+        : tr('الكتابة متاحة للمعاينة؛ التشغيل غير متاح بعد.', 'Writing preview only; execution is not available yet.');
+      $('tpRunBtn').disabled = !lang.runtime;
+      $('tpStarterPills').hidden = !lang.runtime;
+      $('tpStartersLabel').hidden = !lang.runtime;
+      renderWritingGuide();
+    }
+
+    function setEditorLanguage(next) {
+      if (!Object.hasOwn(EDITOR_LANGUAGES, next) || next === state.editorLanguage) return;
+      const input = $('tpCodeInput');
+      state.editorDrafts[state.editorLanguage] = input.value;
+      invalidateRun();
+      state.editorLanguage = next;
+      input.value = state.editorDrafts[next];
+      syncEditorOverlay();
+      renderEditorLanguage();
+      if (EDITOR_LANGUAGES[next].runtime) {
+        if (state.workerReady) setEngineBadge('ready', 'المحرك جاهز', 'Engine ready');
+        else warmupEngine();
+      } else {
+        setEngineBadge('idle', 'الكتابة فقط', 'Writing only');
+      }
+      renderAll();
+    }
+
     function renderAll(animateStep = false) {
       const vm = buildStepViewModel(state.trace, state.stepIndex, state.source);
       renderFlow(vm);
+      renderWritingGuide();
 
       // 1. بطاقة التشخيص (تظهر للأخطاء وتجاوز الميزانية مع إبقاء الخطوات الجزئية متاحة)
       renderDiagnosticCard(vm.diagnostic);
@@ -1196,7 +1270,9 @@
             });
           }
         } else {
-          emptyEl.textContent = tr('اضغط «شغّل» لبدء تتبّع الكود خطوة بخطوة.', 'Click Run to start tracing the code step by step.');
+          emptyEl.textContent = EDITOR_LANGUAGES[state.editorLanguage].runtime
+            ? tr('اضغط «شغّل» لبدء تتبّع الكود خطوة بخطوة.', 'Click Run to start tracing the code step by step.')
+            : tr('تقدر تكتب كود ' + EDITOR_LANGUAGES[state.editorLanguage].label + ' هنا، لكن التشغيل قيد التطوير.', 'You can write ' + EDITOR_LANGUAGES[state.editorLanguage].label + ' here, but its execution is still in development.');
         }
         if ($('tpSceneSection')) $('tpSceneSection').hidden = true;
         varsSec.hidden = true;
@@ -1288,6 +1364,13 @@
     }
 
     function selectExample(exId) {
+      if (state.editorLanguage !== 'javascript') {
+        invalidateRun();
+        $('tpCodeInput').value = EDITOR_LANGUAGES[state.editorLanguage].initial;
+        syncEditorOverlay();
+        renderAll();
+        return;
+      }
       const found = STARTER_EXAMPLES.find(e => e.id === exId) || STARTER_EXAMPLES[0];
       invalidateRun();
       state.activeExampleId = found.id;
@@ -1435,6 +1518,22 @@
     });
 
     const codeInput = $('tpCodeInput');
+    $('tpLanguage').addEventListener('change', e => setEditorLanguage(e.currentTarget.value));
+    $('tpInsertPrint').addEventListener('click', () => {
+      const start = codeInput.selectionStart;
+      const end = codeInput.selectionEnd;
+      const prefix = start > 0 && codeInput.value[start - 1] !== '\n' ? '\n' : '';
+      const suffix = end < codeInput.value.length && codeInput.value[end] !== '\n' ? '\n' : '';
+      codeInput.setRangeText(prefix + EDITOR_LANGUAGES[state.editorLanguage].print + suffix, start, end, 'end');
+      codeInput.dispatchEvent(new Event('input', { bubbles: true }));
+      codeInput.focus();
+    });
+    codeInput.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !e.isComposing && EDITOR_LANGUAGES[state.editorLanguage].runtime) {
+        e.preventDefault();
+        runTrace();
+      }
+    });
     codeInput.addEventListener('input', () => {
       invalidateRun();
       state.source = codeInput.value;
@@ -1486,7 +1585,7 @@
     rootView.addEventListener('keydown', e => {
       if (!state.active || !state.trace || !state.trace.steps.length) return;
       const tag = (e.target && e.target.tagName) || '';
-      if (tag === 'TEXTAREA' || tag === 'INPUT') return;
+      if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
       const isRtl = document.documentElement.dir !== 'ltr';
       if (e.key === 'ArrowRight') {
         e.preventDefault();
@@ -1522,6 +1621,8 @@
   const exportsObj = {
     UI_TIMEOUT_MS,
     STARTER_EXAMPLES,
+    EDITOR_LANGUAGES,
+    getWritingHint,
     esc,
     ico,
     highlightJavaScriptLine,
