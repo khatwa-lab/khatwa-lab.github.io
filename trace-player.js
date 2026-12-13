@@ -668,7 +668,7 @@
             : '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (n.shape === 'pill' ? 22 : 9) + '"/>';
           const name = tr(n.labelAr,n.labelEn), snippet = n.kind === 'start' || n.kind === 'end' ? String(name || '') : String(n.displayCode || name || '');
           return '<g class="tp-flow-node"><title>' + esc(name + ': ' + snippet) + '</title>' + box +
-            '<text x="' + cx + '" y="' + cy + '" dominant-baseline="middle" text-anchor="middle">' + esc(snippet.length > 27 ? snippet.slice(0,26) + '…' : snippet) + '</text></g>';
+            '<text x="' + cx + '" y="' + cy + '" dominant-baseline="middle" text-anchor="middle" direction="ltr">' + esc(snippet.length > 27 ? snippet.slice(0,26) + '…' : snippet) + '</text></g>';
         }).join('');
         host.innerHTML = '<svg role="img" aria-labelledby="tpFlowTitle tpFlowStatus" viewBox="0 0 ' + Number(g.width) + ' ' + Number(g.height) + '">' +
           '<defs><marker id="tpFlowArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="currentColor"/></marker></defs>' + edges + nodes + '</svg>';

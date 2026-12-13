@@ -3590,7 +3590,7 @@ html[lang="en"] .sec-link [data-l="ar"],html:not([lang="en"]) .sec-link [data-l=
 .tp-flow-section > h3 { margin: 0; }
 .tp-flow-status { margin: .25rem 0 .6rem; font-size: .82rem; overflow-wrap: anywhere; }
 .tp-flow-chart { max-block-size: 30rem; overflow: auto; border: 1px solid currentColor; border-radius: .75rem; }
-.tp-flow-chart svg { display: block; width: 100%; min-width: 23rem; height: auto; color: var(--ink, currentColor); }
+.tp-flow-chart svg { display: block; width: 100%; min-width: 0; height: auto; color: var(--ink, currentColor); }
 .tp-flow-chart text { fill: currentColor; font: 15px system-ui, sans-serif; }
 .tp-flow-node rect, .tp-flow-node polygon { fill: none; stroke: currentColor; stroke-width: 1.5; }
 .tp-flow-edge polyline { fill: none; stroke: currentColor; opacity: .48; stroke-width: 1.5; }
