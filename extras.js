@@ -24,7 +24,7 @@
     'خُطوة': 'Khatwa',
     'خ': 'K',
     '9 مفاهيم · 4 لغات': '9 concepts · 4 languages',
-    '15 درساً · 4 وحدات · 4 لغات': '15 lessons · 4 units · 4 languages',
+    '20 درساً · 5 وحدات · 4 لغات': '20 lessons · 5 units · 4 languages',
     'الإعدادات': 'Settings',
     'ألوان الموقع': 'Site theme',
     'ورقي': 'Paper',
@@ -92,6 +92,11 @@
 
   /* ---------- نصوص الدروس بالإنجليزي ---------- */
   const EN = {
+    "validation": {"title":"Input validation","group":"Coding practice","sub":"Check the score range before accepting it.","note":"Check the score range before accepting it."},
+    "linear-search": {"title":"Linear search","group":"Coding practice","sub":"Check each item in order until you find the target.","note":"Check each item in order until you find the target."},
+    "count-matches": {"title":"Counting matches","group":"Coding practice","sub":"Increment the counter on every match without stopping the loop.","note":"Increment the counter on every match without stopping the loop."},
+    "decompose": {"title":"Decomposing into functions","group":"Coding practice","sub":"Separate subtotal calculation from adding a delivery fee.","note":"Separate subtotal calculation from adding a delivery fee."},
+    "boundary-tests": {"title":"Testing boundary cases","group":"Coding practice","sub":"Test a value below, exactly at, and above the boundary.","note":"Test a value below, exactly at, and above the boundary."},
     strings: {"title":"Strings","group":"Working with text","sub":"Pick a character, count the characters, and join two strings.","note":"Indexing starts at 0, and joining strings does not add a space automatically."},
     maps: {"title":"Dictionary / Map","group":"Organizing data by key","sub":"Read a value by key, then add a new key and value.","note":"Read by key, not by cell position. Check that the key exists before reading; don’t assume its value is zero."},
     io: { title: 'Input and Output', group: 'Talking to the program', sub: 'A program takes in some information, processes it, then shows a result.', note: 'Most programs deal with data coming in and results going out. In Python we use <b>input()</b> to receive and <b>print()</b> to output.' },
@@ -176,6 +181,11 @@
 
   /* ---------- التمارين (فصحى مبسطة وواضحة) ---------- */
   const EX = {
+    "validation": [{"ar":"إذا وصلت الدرجة 100، ما النتيجة؟","en":"If the score is 100, what is printed?","o":["OK","Invalid"],"a":0,"ea":"المقارنة تشمل الحد الأعلى 100.","ee":"The comparison includes the upper bound of 100."}],
+    "linear-search": [{"ar":"إذا بحثنا عن 8، ما الناتج؟","en":"What is printed if we search for 8?","o":["0","-1","8"],"a":1,"ea":"لا يوجد تطابق، فيبقى الفهرس −1.","ee":"There is no match, so the index stays −1."}],
+    "count-matches": [{"ar":"كم مرة يتكرر العدد 5؟","en":"How many times does 5 occur?","o":["0","1","2"],"a":1,"ea":"القائمة تضم العدد 5 مرة واحدة.","ee":"The list contains 5 once."}],
+    "decompose": [{"ar":"إذا تغيّرت رسوم التوصيل، أي دالة تعدّل؟","en":"If the delivery fee changes, which function should you edit?","o":["subtotal","add_delivery / addDelivery"],"a":1,"ea":"حساب الرسوم مسؤولية دالة التوصيل فقط.","ee":"Only the delivery function is responsible for the fee."}],
+    "boundary-tests": [{"ar":"أي قيمة تكشف الفرق بين > و >= في هذا المثال؟","en":"Which value reveals the difference between > and >= here?","o":["17","18","19"],"a":1,"ea":"فقط 18 يساوي الحد، فينجح مع >= ويفشل مع >.","ee":"Only 18 equals the boundary: >= accepts it but > does not."}],
     strings: [
       {"ar":"ما أول حرف في Code وما فهرسه؟","en":"What is the first character of Code, and what is its index?","o":{"ar":["الحرف C عند 0","الحرف C عند 1","الحرف o عند 0"],"en":["C at 0","C at 1","o at 0"]},"a":0,"ea":"الفهرسة تبدأ من صفر.","ee":"Indexing starts at zero."},
       {"ar":"ما طول Code وماذا يطبع دمجه مع Lab؟","en":"What is the length of Code, and what prints when it is joined with Lab?","o":{"ar":["الطول 3 والناتج CodeLab","الطول 4 والناتج Code Lab","الطول 4 والناتج CodeLab"],"en":["Length 3, output CodeLab","Length 4, output Code Lab","Length 4, output CodeLab"]},"a":2,"ea":"النص أربعة أحرف والدمج لا يضيف مسافة.","ee":"The string has four characters, and joining adds no space."}
@@ -455,7 +465,8 @@
       if (L) $('conceptNote').innerHTML = L.note;
       const steps = getSteps(), st = steps[Math.min(stepIndex, steps.length - 1)];
       const fn = STEP[current.id + ':' + st.scene];
-      if (fn) $('stepExplanation').textContent = fn(st);
+      if (st.msgEn) $('stepExplanation').textContent = st.msgEn;
+      else if (fn) $('stepExplanation').textContent = fn(st);
     }
     syncMobileLesson();
     sweep(document.body);
