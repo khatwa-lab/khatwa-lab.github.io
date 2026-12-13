@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@lezer/cpp": "^1.1.6",
+    "esbuild": "^0.25.12"
+  }
+}

@@ -3311,7 +3311,188 @@
     }
   };
 
-  const adapters = new Map([[pythonAdapter.id, pythonAdapter], [javascriptAdapter.id, javascriptAdapter]]);
+  function cppParser() {
+    if (!globalScope.KhatwaCppParser && typeof module !== 'undefined' && module.exports) require('./vendor/lezer-cpp/parser.js');
+    if (!globalScope.KhatwaCppParser && typeof importScripts === 'function') {
+      importScripts('./vendor/lezer-cpp/parser.js');
+    }
+    if (!globalScope.KhatwaCppParser) throw new Error('Local C++ parser unavailable');
+    return globalScope.KhatwaCppParser;
+  }
+
+  function cppIR(code, budgets, offset, totalLines) {
+    const starts = [0];
+    for (let i = 0; i < code.length; i++) if (code[i] === '\n') starts.push(i + 1);
+    function row(pos) {
+      let low = 0, high = starts.length;
+      while (high - low > 1) {
+        const m = (low + high) >> 1;
+        if (starts[m] <= pos) low = m; else high = m;
+      }
+      return offset + low + 1;
+    }
+    const loc = n => ({ startLine: row(n.from), endLine: row(Math.max(n.from, n.to - 1)) });
+    const text = n => code.slice(n.from, n.to);
+    const diagnostic = (n, category, tag, ar, en) => new ParseAbort(makeDiagnostic(
+      category, tag, row(n.from), n.from - starts[row(n.from) - offset - 1] + 1, ar, en
+    ));
+    const reject = n => { throw diagnostic(n, 'unsupported', 'CPP_UNSUPPORTED',
+      'هذه البنية خارج نطاق تحليل C++ التجريبي.', 'Unsupported C++ structure in this preview: ' + n.name + '.'); };
+    const kids = n => {
+      const out = [];
+      for (let child = n.firstChild; child; child = child.nextSibling) out.push(child);
+      return out;
+    };
+    const clean = n => kids(n).filter(c => !['LineComment','BlockComment','Comment'].includes(c.name));
+    let parser;
+    try { parser = cppParser(); } catch (_) {
+      throw new ParseAbort(makeDiagnostic('error','CPP_PARSER_LOAD',offset+1,1,
+        'تعذّر تحميل محلّل C++ المحلي. افتح الموقع عبر HTTP أو HTTPS.',
+        'Could not load the local C++ parser. Serve the page over HTTP or HTTPS.'));
+    }
+    const tree = parser.parse(code);
+    const excluded = new Set(['TemplateDeclaration','ClassSpecifier','StructSpecifier','SwitchStatement',
+      'TryStatement','ThrowStatement','LambdaExpression','GotoStatement','DoStatement','DoWhileStatement',
+      'ForRangeStatement','RangeForStatement','NamespaceDefinition']);
+    const deadline = Date.now() + budgets.WATCHDOG_MS;
+    const stack = [{n: tree.topNode, depth: 0}];
+    let nodes = 0;
+    while (stack.length) {
+      const {n,depth} = stack.pop();
+      if (++nodes > budgets.MAX_AST_NODES || depth > budgets.MAX_NESTING_DEPTH || Date.now() >= deadline) {
+        throw diagnostic(n, 'budget', 'CPP_LIMIT', 'وصل التحليل إلى حد الموارد.', 'C++ analysis reached a resource limit.');
+      }
+      if (n.type.isError) throw diagnostic(n, 'syntax', 'CPP_SYNTAX', 'راجع صياغة C++ في هذا السطر.', 'Check C++ syntax on this line.');
+      if (excluded.has(n.name)) reject(n);
+      const children = kids(n);
+      for (let i = children.length - 1; i >= 0; i--) stack.push({n: children[i], depth: depth+1});
+    }
+    const outlines = [];
+    const ir = { kind: 'Program', language: 'cpp', body: [], functions: [], stats: { tokensCount: nodes, astNodesCount: nodes } };
+    function sequence(n, loopDepth) {
+      if (!n) return [];
+      if (n.name !== 'CompoundStatement') return statement(n, loopDepth);
+      return clean(n).filter(x => x.name !== '{' && x.name !== '}').flatMap(x => statement(x,loopDepth));
+    }
+    function statement(n, loopDepth = 0) {
+      const range = loc(n);
+      const list = clean(n);
+      switch (n.name) {
+        case 'CompoundStatement': return sequence(n, loopDepth);
+        case 'Declaration': {
+          const simple = /^(?:(?:const|static)\s+)*(?:int|long|short|double|float|bool|char|auto|std::string)\s+([A-Za-z_]\w*)(?:\s*=\s*([\s\S]+))?\s*;$/u.exec(text(n).trim());
+          if (!simple || !list.some(x => x.name === 'InitDeclarator' || x.name === 'Identifier')) return reject(n);
+          return simple[2] ? [{kind:'Assign',target:simple[1],op:'=',exprText:simple[2].trim(),loc:range}]
+            : [{kind:'Action',exprText:text(n),loc:range}];
+        }
+        case 'ExpressionStatement': {
+          const expr = text(n).trim().replace(/;$/, '');
+          const assign = /^([A-Za-z_]\w*)\s*(=(?!=)|\+=|-=|\*=|\/=|%=)\s*([\s\S]+)$/.exec(expr);
+          if (assign) return [{kind:'Assign',target:assign[1],op:assign[2],exprText:assign[3],loc:range}];
+          const io = /^(?:std::)?cout\s*<</.test(expr) ? 'output' : /^(?:std::)?cin\s*>>/.test(expr) ? 'input' : null;
+          const child = list[0];
+          if (!child || (!io && !['UpdateExpression','CallExpression'].includes(child.name))) return reject(n);
+          return [{kind:'Action',exprText:expr,ioKind:io,loc:range}];
+        }
+        case 'IfStatement': {
+          const clause = list.findIndex(x => x.name === 'ConditionClause');
+          if (clause < 0 || !list[clause+1]) return reject(n);
+          const cond = list[clause];
+          const alt = list.findIndex(x => x.name === 'else');
+          const alternative = alt < 0 ? null : list[alt+1];
+          return [{kind:'Branch', arms:[{clause:'if',testText:text(cond).slice(1,-1).trim(),
+            loc:{startLine:range.startLine,endLine:loc(cond).endLine},body:sequence(list[clause+1],loopDepth)}],
+            elseBody: alternative ? sequence(alternative,loopDepth) : null,
+            elseLoc: alternative ? loc(alternative) : null,loc:range}];
+        }
+        case 'ForStatement': case 'WhileStatement': {
+          const loopKind = n.name === 'ForStatement' ? 'for' : 'while';
+          const body = list.at(-1);
+          if (!body || body.name === ')' || (loopKind === 'for' && list.some(x => x.name === ':'))) return reject(n);
+          const header = code.slice(n.from,body.from).trimEnd();
+          return [{kind:'Loop',loopKind,headerText:header,
+            headerLoc:{startLine:range.startLine,endLine:row(n.from+header.length-1)},loc:range,
+            body:sequence(body,loopDepth+1)}];
+        }
+        case 'ReturnStatement':
+          return [{kind:'Return',exprText:text(n).trim().replace(/^return\b/,'').replace(/;$/,'').trim(),loc:range}];
+        case 'BreakStatement': case 'ContinueStatement': {
+          if (!loopDepth) return reject(n);
+          const jumpKind = n.name === 'BreakStatement' ? 'break' : 'continue';
+          return [{kind:'Jump',jumpKind,exprText:jumpKind,loc:range}];
+        }
+        default: return reject(n);
+      }
+    }
+    for (const n of clean(tree.topNode)) {
+      const range = loc(n);
+      if (n.name === 'PreprocDirective') {
+        if (!/^\s*#\s*include\s*[<"][^>"\r\n]+[>"]\s*$/.test(text(n))) reject(n);
+        continue; // Includes are neither loaded nor executed by static analysis.
+      }
+      if (n.name === 'UsingDeclaration' && /^using\s+namespace\s+std\s*;\s*$/.test(text(n))) continue;
+      if (n.name === 'FunctionDefinition') {
+        const list = clean(n);
+        const decl = list.find(x => x.name === 'FunctionDeclarator');
+        const block = list.find(x => x.name === 'CompoundStatement');
+        const name = decl?.firstChild;
+        const params = decl && clean(decl).find(x => x.name === 'ParameterList');
+        if (!decl || !block || name?.name !== 'Identifier' || !params || list.some(x => ['TemplateDeclaration','FunctionSpecifier'].includes(x.name))) reject(n);
+        const fnName = text(name), paramsText = text(params).slice(1,-1).trim(), signature = fnName+'('+paramsText+')';
+        outlines.push({id:'cpp-fn-'+n.from,kind:'function',name:fnName,signature,labelAr:'الدالة '+fnName,labelEn:'Function '+fnName,
+          ...range, codeLines:range.endLine-range.startLine+1});
+        ir.functions.push({kind:'FuncDef',declarationKeyword:code.slice(n.from,decl.from).trim() || 'C++',
+          name:fnName,paramsText,headerLine:range.startLine,body:sequence(block,0),loc:range});
+      } else {
+        ir.body.push(...statement(n));
+      }
+    }
+    if (ir.body.length) {
+      const startLine=ir.body[0].loc.startLine, endLine=ir.body.at(-1).loc.endLine;
+      outlines.push({id:'cpp-region-'+startLine,kind:'region',name:'C++',signature:'C++',
+        labelAr:'تعليمات المستوى الأعلى',labelEn:'Top-level statements',startLine,endLine,codeLines:endLine-startLine+1});
+    }
+    return {ir,outline:{units:outlines,functionsCount:ir.functions.length,regionsCount:ir.body.length?1:0,totalLines,firstLongLine:null}};
+  }
+
+  const cppAdapter = {
+    id: 'cpp', label:{ar:'C++',en:'C++'}, snapCustomRange,
+    examples:[
+      ['cpp-branch','اختيار وطباعة','Branch and output','#include <iostream>\nint main() {\n  int score = 70;\n  if (score >= 50) {\n    std::cout << "Pass";\n  } else {\n    std::cout << "Retry";\n  }\n  return 0;\n}'],
+      ['cpp-loop','حلقة ومجموع','Loop and sum','int main() {\n  int total = 0;\n  for (int i = 1; i <= 3; i++) {\n    total += i;\n  }\n  return total;\n}']
+    ].map(([id,ar,en,code],i)=>({id,num:'0'+(i+1),title:{ar,en},desc:{ar:'تحليل فقط، بدون تشغيل',en:'Static analysis only'},code})),
+    outlineJob(source,budgets) { return this.parse(source,null,budgets,null,true); },
+    scanOutline(source,budgets) {
+      const response=this.outlineJob(source,budgets);
+      if (!response.outline) throw new ParseAbort(response.diagnostic);
+      return response.outline;
+    },
+    parse(source,scope,customBudgets,selection,outlineOnly=false) {
+      const budgets=Object.assign({},BUDGETS,customBudgets);
+      const bytes=utf8ByteLength(source);
+      const {lines}=splitNormalizedLines(source);
+      const totalLines=selection?.totalLines ?? lines.length;
+      const start=selection?.startLine ?? scope?.startLine ?? 1;
+      const end=selection ? start+lines.length-1 : scope?.endLine ?? totalLines;
+      const slice=selection ? lines : lines.slice(start-1,end);
+      const coverage=computeCoverage(totalLines,start,end);
+      if (bytes>budgets.MAX_INPUT_BYTES || slice.some(line=>line.length>budgets.MAX_LINE_CHARS)) return {
+        status:'error',diagnostic:makeDiagnostic('budget','CPP_INPUT_LIMIT',start,1,'تجاوز النص حد حجم المحلل.','C++ input exceeds the analyzer limit.')
+      };
+      try {
+        const {ir,outline}=cppIR(slice.join('\n'),budgets,start-1,totalLines);
+        if (outlineOnly) return {status:'outline',outline,bytes};
+        if (!ir.body.length && !ir.functions.length) return {status:'empty',totalLines,bytes,coverage,outline};
+        ir.coverage=coverage;
+        return {status:'ok',ir,outline,bytes,coverage,activeScope:selection||scope?{startLine:start,endLine:end}:null};
+      } catch (err) {
+        if (err instanceof ParseAbort) return {status:'error',diagnostic:err.diagnostic};
+        throw err;
+      }
+    }
+  };
+
+  const adapters = new Map([[pythonAdapter.id, pythonAdapter], [javascriptAdapter.id, javascriptAdapter], [cppAdapter.id, cppAdapter]]);
   const LanguageRegistry = {
     get(langId) { return adapters.get(langId || 'python') || pythonAdapter; },
     list() { return Array.from(adapters.values()); }

@@ -844,7 +844,15 @@
     const box = $('execJsSupport');
     if (!box) return;
     const isJs = state.language === 'javascript';
-    box.hidden = !isJs;
+    box.hidden = !isJs && state.language !== 'cpp';
+    if (state.language === 'cpp') {
+      $('execJsSupportLabel').textContent = tr('ما يدعمه تحليل C++', 'What C++ analysis supports');
+      $('execJsSupportedTitle').textContent = tr('المدعوم', 'Supported');
+      $('execJsSupportedList').textContent = tr('دوال بسيطة، متغيرات، if / else، حلقات for وwhile، وcin وcout.', 'Simple functions, variables, if / else, for and while, and cin/cout.');
+      $('execJsRejectedTitle').textContent = tr('حدود المعاينة', 'Preview limits');
+      $('execJsRejectedList').textContent = tr('لا يشغّل C++ ولا يترجمه أو يفحص الأنواع. القوالب والأصناف ومعظم التوجيهات خارج النطاق.', 'No C++ execution, compilation, or type checking. Templates, classes, and most directives are out of scope.');
+      return;
+    }
     if (!isJs) return;
 
     $('execJsSupportLabel').textContent = tr(
@@ -919,7 +927,7 @@
 
     $('execCodeCardTitle').textContent = tr(`كود ${langLabel} ومفتّش الأسطر`, `${langLabel} Code & Line Inspector`);
     $('execCodeInputLabel').textContent = tr(`محرّر كود ${langLabel} (محلي في الذاكرة فقط)`, `${langLabel} source editor (in-memory only)`);
-    $('execCodeInput').placeholder = isJs
+    $('execCodeInput').placeholder = state.language === 'cpp' ? (examples[0]?.code || '') : isJs
       ? tr(
           '// الصق كود JavaScript هنا...\nlet x = 10;\nconsole.log(x);',
           '// Paste JavaScript code here...\nlet x = 10;\nconsole.log(x);'
@@ -942,10 +950,10 @@
     $('execLegendToggle').textContent = tr('مفتاح المخطط', 'Diagram legend');
     $('execLegendStart').textContent = tr('بداية / نهاية / return', 'Start / End / return');
     $('execLegendProcess').textContent = tr('عملية / إسناد', 'Process / Assign');
-    $('execLegendIo').textContent = isJs
+    $('execLegendIo').textContent = state.language === 'cpp' ? tr('إدخال / إخراج (cin / cout)', 'I/O (cin / cout)') : isJs
       ? tr('إخراج (console.log)', 'Output (console.log)')
       : tr('إدخال / إخراج', 'I/O (print / input)');
-    $('execLegendDecision').textContent = isJs
+    $('execLegendDecision').textContent = state.language === 'cpp' ? tr('شرط if / else', 'Decision (if / else)') : isJs
       ? tr('شرط if / else if', 'Decision (if / else if)')
       : tr('شرط if / elif', 'Decision (if / elif)');
     $('execLegendLoop').textContent = isJs
@@ -971,6 +979,12 @@
     const isJs = state.language === 'javascript';
     const diagnostic = state.diagnostic;
     let hint = tr('اكتب أمر واحد بكل سطر، وبعدين شوف خطوته بالمخطط.', 'Write one instruction per line, then find its step in the diagram.');
+    if (state.language === 'cpp') {
+      $('execWritingHint').textContent = tr(
+        'ابدأ بمثال C++ فيه main ومتغيرات وشروط وحلقات بسيطة. هذا تحليل ورسم فقط، مو ترجمة أو تشغيل.',
+        'Try a main function with variables, simple conditions and loops. This only draws the flow; it does not compile or execute C++.');
+      return;
+    }
     if (state.sourceText.length < 128 && !state.sourceText.trim()) {
       hint = isJs
         ? tr('جرّب تكتب console.log("مرحبا");', 'Try typing console.log("Hello");')
@@ -1200,11 +1214,11 @@
     if (d.category === 'budget') {
       catLabel = tr('تنبيه ميزانية الموارد والوضوح', 'Resource & Readability Budget');
     } else if (d.category === 'unsupported') {
-      catLabel = isJs
+      catLabel = state.language === 'cpp' ? tr('صياغة C++ خارج نطاق المعاينة', 'Unsupported C++ in this preview') : isJs
         ? tr('صياغة JavaScript غير مدعومة في التحليل الحالي', 'Unsupported JavaScript · Outside Execution View Scope')
         : tr('صياغة Python صحيحة · خارج نطاق الإصدار الأول v1', 'Valid Python · Outside Execution View v1 Scope');
     } else {
-      catLabel = isJs
+      catLabel = state.language === 'cpp' ? tr('تشخيص تحليل C++', 'C++ analysis diagnostic') : isJs
         ? tr('خطأ في صياغة JavaScript', 'JavaScript Syntax Error')
         : tr('خطأ في صياغة Python أو المسافات البادئة', 'Python Syntax or Indentation Error');
     }
