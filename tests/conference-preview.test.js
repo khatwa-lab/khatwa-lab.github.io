@@ -62,7 +62,7 @@ test('ambiguous source locations do not light a node or infer a route', () => {
 test('editor previews distinct languages without advertising an unverified runtime', () => {
   const { EDITOR_LANGUAGES: languages, getWritingHint } = require('../trace-player.js');
   assert.deepEqual(Object.keys(languages), ['javascript', 'python', 'cpp']);
-  assert.deepEqual(Object.values(languages).map(x => x.runtime), [true, false, false]);
+  assert.deepEqual(Object.values(languages).map(x => x.runtime), [true, true, false]);
   assert.match(languages.cpp.initial, /std::cout.*'\\n'/);
   assert.match(getWritingHint('python', '').en, /print/);
   assert.match(getWritingHint('cpp', '').en, /iostream/);

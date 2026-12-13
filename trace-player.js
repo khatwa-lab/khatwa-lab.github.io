@@ -4,6 +4,7 @@
 
   const isNode = typeof module !== 'undefined' && !!module.exports && typeof require === 'function';
   const UI_TIMEOUT_MS = 5000;
+  const PYTHON_BOOT_TIMEOUT_MS = 35000;
 
   const STARTER_EXAMPLES = Object.freeze([
     {
@@ -100,7 +101,7 @@
   // language through QuickJS, and never present a writing-only draft as executable.
   const EDITOR_LANGUAGES = Object.freeze({
     javascript: Object.freeze({ label: 'JavaScript', filename: 'main.js', print: 'console.log("Hello");', initial: STARTER_EXAMPLES[0].code, runtime: true }),
-    python: Object.freeze({ label: 'Python', filename: 'main.py', print: 'print("Hello")', initial: 'total = 0\nfor i in range(3):\n    total += i\nprint(total)', runtime: false }),
+    python: Object.freeze({ label: 'Python', filename: 'main.py', print: 'print("Hello")', initial: 'total = 0\nfor i in range(3):\n    total += i\nprint(total)', runtime: true }),
     cpp: Object.freeze({"label":"C++","filename":"main.cpp","print":"std::cout << \"Hello\" << '\\n';","initial":"#include <iostream>\n\nint main() {\n    std::cout << \"Hello\" << '\\n';\n    return 0;\n}","runtime":false})
   });
 
@@ -639,7 +640,7 @@
       state.trace = null;
       state.stepIndex = 0;
     }
-    function analyzeFlow(source) {
+    function analyzeFlow(source, language) {
       stopFlowWorker();
       flowStatus = 'loading';
       try {
@@ -658,7 +659,7 @@
         };
         worker.onerror = () => finish(null);
         flowTimer = setTimeout(() => finish(null), UI_TIMEOUT_MS);
-        worker.postMessage({ jobId: 1, mode: 'analyze', language: 'javascript', source });
+        worker.postMessage({ jobId: 1, mode: 'analyze', language, source });
       } catch (_) {
         stopFlowWorker();
         flowStatus = 'unavailable';
@@ -814,12 +815,14 @@
         return null;
       }
       try {
-        const w = new Worker('trace-worker.js');
+        const language = state.editorLanguage;
+        const w = new Worker(language === 'python' ? 'python-trace-worker.js' : 'trace-worker.js');
         state.worker = w;
         state.workerReady = false;
         state.stats.workerCreated += 1;
 
         w.addEventListener('message', event => {
+          if (state.worker !== w || state.editorLanguage !== language) return;
           const msg = event ? event.data : null;
           if (!msg || typeof msg !== 'object') {
             handleWorkerFailure(normalizeWorkerResponse(msg));
@@ -840,8 +843,8 @@
               setEngineBadge('error', 'فشل تحميل المحرك', 'Engine load failed');
               handleWorkerFailure(makeInternalError(
                 'TRACE_WARMUP_FAILED',
-                'تعذّر تهيئة محرّك QuickJS داخل المتصفح.',
-                'Failed to initialize QuickJS engine in the browser.'
+                'تعذّر تهيئة محرك ' + EDITOR_LANGUAGES[language].label + ' داخل المتصفح.',
+                'Failed to initialize the ' + EDITOR_LANGUAGES[language].label + ' engine in the browser.'
               ));
             }
             return;
@@ -864,7 +867,7 @@
             } else {
               setEngineBadge('error', 'يوجد خطأ بالكود', 'Error detected');
             }
-            if (normalized.steps.length) analyzeFlow(state.source);
+            if (normalized.steps.length) analyzeFlow(state.source, language);
             renderAll();
             return;
           }
@@ -873,6 +876,7 @@
         });
 
         w.addEventListener('error', err => {
+          if (state.worker !== w || state.editorLanguage !== language) return;
           const detail = (err && err.message) ? String(err.message) : '';
           terminateWorker('worker-error');
           handleWorkerFailure(makeInternalError(
@@ -908,15 +912,16 @@
         ? { id, type: 'warmup' }
         : { id, type: 'trace', source: String(payload.source || '') };
 
+      const timeout = state.editorLanguage === 'python' && !state.workerReady ? PYTHON_BOOT_TIMEOUT_MS : UI_TIMEOUT_MS;
       state.watchdogTimer = setTimeout(() => {
         if (state.pendingReqId !== id) return;
         terminateWorker('timeout');
         handleWorkerFailure(makeInternalError(
           'TRACE_UI_TIMEOUT',
-          'انتهت مهلة الانتظار القصوى (5 ثوانٍ) وتم إنهاء المحرّك لحماية الصفحة.',
-          'Execution exceeded the 5-second UI timeout and the worker was terminated to protect the page.'
+          'انتهت مهلة الانتظار (' + (timeout / 1000) + ' ثوانٍ) وتم إنهاء المحرّك.',
+          'The ' + (timeout / 1000) + '-second time limit was exceeded and the worker was terminated.'
         ));
-      }, UI_TIMEOUT_MS);
+      }, timeout);
 
       w.postMessage(message);
     }
@@ -1008,7 +1013,6 @@
       if ($('tpSpeedGroup')) $('tpSpeedGroup').setAttribute('aria-label', tr('سرعة التشغيل', 'Playback speed'));
       if ($('tpSceneCaption')) $('tpSceneCaption').textContent = tr('قيم في ذاكرة البرنامج', 'VALUES IN PROGRAM MEMORY');
       if ($('tpVarsLabel')) $('tpVarsLabel').textContent = tr('المتغيرات في هذه الخطوة', 'Variables at this step');
-      if ($('tpOutputLabel')) $('tpOutputLabel').textContent = tr('لوحة الناتج (console.log)', 'Console output (console.log)');
       if ($('tpDiagJumpBtn')) $('tpDiagJumpBtn').textContent = tr('انتقل إلى السطر', 'Jump to line');
       updatePlayButtonLabel();
       renderStarterPills();
@@ -1163,12 +1167,17 @@
       $('tpEditorFilename').textContent = lang.filename;
       $('tpCodeCardTitle').textContent = tr('محرّر كود ' + lang.label, lang.label + ' Code Editor');
       $('tpCodeInputLabel').textContent = $('tpCodeCardTitle').textContent;
-      $('tpRuntimeNote').textContent = lang.runtime
-        ? tr('الكتابة والتشغيل متاحان', 'Writing and execution available')
+      $('tpOutputLabel').textContent = state.editorLanguage === 'python'
+        ? tr('لوحة الناتج (print)', 'Console output (print)')
+        : tr('لوحة الناتج (console.log)', 'Console output (console.log)');
+      $('tpRuntimeNote').textContent = state.editorLanguage === 'python'
+        ? tr('تشغيل Python محلي: أعداد، شروط، حلقات وطباعة. بدون استيراد مكتبات أو دوال مخصّصة.',
+          'Local Python: numbers, conditions, loops and print. No imports or custom functions.')
+        : lang.runtime ? tr('الكتابة والتشغيل متاحان', 'Writing and execution available')
         : tr('الكتابة متاحة للمعاينة؛ التشغيل غير متاح بعد.', 'Writing preview only; execution is not available yet.');
       $('tpRunBtn').disabled = !lang.runtime;
-      $('tpStarterPills').hidden = !lang.runtime;
-      $('tpStartersLabel').hidden = !lang.runtime;
+      $('tpStarterPills').hidden = state.editorLanguage !== 'javascript';
+      $('tpStartersLabel').hidden = state.editorLanguage !== 'javascript';
       renderWritingGuide();
     }
 
@@ -1177,6 +1186,7 @@
       const input = $('tpCodeInput');
       state.editorDrafts[state.editorLanguage] = input.value;
       invalidateRun();
+      terminateWorker('language-changed');
       state.editorLanguage = next;
       input.value = state.editorDrafts[next];
       syncEditorOverlay();
