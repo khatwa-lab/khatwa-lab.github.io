@@ -76,6 +76,23 @@
         'const result = sumTo(3);',
         'console.log(result);'
       ].join('\n')
+    },
+    {
+      id: 'loop-branch', num: '05',
+      title: { ar: 'شرط داخل حلقة', en: 'Condition inside a loop' },
+      desc: { ar: 'جرّب n = 2 و1 و0، وشاهد اختلاف المسار.', en: 'Try n = 2, 1, and 0 to compare paths.' },
+      code: [
+        'const n = 2;',
+        'let total = 0;',
+        'for (let i = 0; i < n; i++) {',
+        '  if (i === 1) {',
+        '    total += 10;',
+        '  } else {',
+        '    total += 1;',
+        '  }',
+        '}',
+        'console.log(total);'
+      ].join('\n')
     }
   ]);
 
@@ -509,6 +526,34 @@
       (scalar(v.before.kind) || v.before.kind === 'uninitialized');
   }
 
+  // Match only unique source nodes. A static route is not a runtime observation.
+  function buildFlowOverlay(graph, steps, stepIndex) {
+    if (!graph || !steps?.length) return { active: null, edge: null, visited: new Set(), traversed: new Set() };
+    const nodesByLine = new Map();
+    for (const node of graph.nodes) {
+      if (node.kind === 'start' || node.kind === 'end' || !node.loc) continue;
+      for (let line = node.loc.startLine; line <= node.loc.endLine; line++) {
+        nodesByLine.set(line, nodesByLine.has(line) ? null : node.id);
+      }
+    }
+    const edgeByPair = new Map();
+    for (const e of graph.edges) {
+      const key = e.from + ':' + e.to;
+      edgeByPair.set(key, edgeByPair.has(key) ? null : e.id);
+    }
+    const end = Math.min(steps.length - 1, stepIndex);
+    const visited = new Set(), traversed = new Set();
+    let active = null, edge = null;
+    for (let i = 0; i <= end; i++) {
+      const from = active;
+      active = nodesByLine.get(steps[i].line) || null;
+      edge = from && active && from !== active ? edgeByPair.get(from + ':' + active) || null : null;
+      if (active) visited.add(active);
+      if (edge) traversed.add(edge);
+    }
+    return { active, edge, visited, traversed };
+  }
+
   function initBrowserUI() {
     if (typeof document === 'undefined') return null;
     const $ = id => document.getElementById(id);
@@ -543,6 +588,109 @@
         lastBootMs: null
       }
     };
+
+    let flowWorker = null, flowTimer = null, flowGraph = null, flowStatus = 'idle';
+    let flowSvg = null, flowLanguage = null;
+    function stopFlowWorker() {
+      if (flowWorker) flowWorker.terminate();
+      if (flowTimer != null) clearTimeout(flowTimer);
+      flowWorker = null;
+      flowTimer = null;
+    }
+    function invalidateRun() {
+      stopAutoPlay();
+      if (state.pendingReqId !== null) {
+        terminateWorker('source-changed');
+        setLoadingBar(false);
+      }
+      stopFlowWorker();
+      flowGraph = null;
+      flowSvg = null;
+      flowStatus = 'idle';
+      state.trace = null;
+      state.stepIndex = 0;
+    }
+    function analyzeFlow(source) {
+      stopFlowWorker();
+      flowStatus = 'loading';
+      try {
+        const worker = new Worker('exec-worker.js');
+        flowWorker = worker;
+        const finish = result => {
+          if (flowWorker !== worker) return;
+          stopFlowWorker();
+          flowGraph = result?.status === 'ok' ? result.graph : null;
+          flowStatus = flowGraph ? 'ready' : 'unavailable';
+          renderAll();
+        };
+        worker.onmessage = event => {
+          const data = event.data;
+          if (data?.jobId === 1) finish(data.ok ? data.result : null);
+        };
+        worker.onerror = () => finish(null);
+        flowTimer = setTimeout(() => finish(null), UI_TIMEOUT_MS);
+        worker.postMessage({ jobId: 1, mode: 'analyze', language: 'javascript', source });
+      } catch (_) {
+        stopFlowWorker();
+        flowStatus = 'unavailable';
+      }
+    }
+    function renderFlow(vm) {
+      const section = $('tpFlowSection'), host = $('tpFlowChart'), status = $('tpFlowStatus');
+      if (!section || !host || !status) return;
+      section.hidden = !vm.hasSteps;
+      if (!vm.hasSteps) {
+        host.replaceChildren();
+        flowSvg = null;
+        return;
+      }
+      $('tpFlowTitle').textContent = tr('مخطط التنفيذ من نفس التشغيل', 'Flowchart from the same run');
+      if (!flowGraph) {
+        status.textContent = flowStatus === 'loading'
+          ? tr('جارٍ إعداد المخطط…', 'Building the flowchart…')
+          : tr('المخطط غير متاح لهذا المثال. المشهد والتتبّع ما زالا يعملان.', 'No flowchart for this example. Scene and trace remain available.');
+        host.hidden = true;
+        return;
+      }
+      host.hidden = false;
+      const g = flowGraph, locale = getLang();
+      if (flowSvg !== g || flowLanguage !== locale) {
+        const edges = g.edges.map(e => {
+          const points = e.points.map(p => Number(p.x) + ',' + Number(p.y)).join(' ');
+          const caption = tr(e.labelAr, e.labelEn);
+          return '<g class="tp-flow-edge"><polyline points="' + points + '" marker-end="url(#tpFlowArrow)"/>' +
+            (e.labelPos && caption ? '<text x="' + Number(e.labelPos.x) + '" y="' + Number(e.labelPos.y) + '">' + esc(caption) + '</text>' : '') + '</g>';
+        }).join('');
+        const nodes = g.nodes.map(n => {
+          const {x,y,w,h} = n, cx = x + w / 2, cy = y + h / 2;
+          const box = n.shape === 'diamond'
+            ? '<polygon points="' + [cx+','+y,(x+w)+','+cy,cx+','+(y+h),x+','+cy].join(' ') + '"/>'
+            : '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (n.shape === 'pill' ? 22 : 9) + '"/>';
+          const name = tr(n.labelAr,n.labelEn), snippet = n.kind === 'start' || n.kind === 'end' ? String(name || '') : String(n.displayCode || name || '');
+          return '<g class="tp-flow-node"><title>' + esc(name + ': ' + snippet) + '</title>' + box +
+            '<text x="' + cx + '" y="' + cy + '" dominant-baseline="middle" text-anchor="middle">' + esc(snippet.length > 27 ? snippet.slice(0,26) + '…' : snippet) + '</text></g>';
+        }).join('');
+        host.innerHTML = '<svg role="img" aria-labelledby="tpFlowTitle tpFlowStatus" viewBox="0 0 ' + Number(g.width) + ' ' + Number(g.height) + '">' +
+          '<defs><marker id="tpFlowArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="currentColor"/></marker></defs>' + edges + nodes + '</svg>';
+        flowSvg = g;
+        flowLanguage = locale;
+      }
+      const path = buildFlowOverlay(g, state.trace.steps, vm.stepIndex);
+      host.querySelectorAll('.tp-flow-node').forEach((el,i) => {
+        const id = g.nodes[i].id;
+        el.classList.toggle('is-visited',path.visited.has(id));
+        el.classList.toggle('is-active',path.active === id);
+      });
+      host.querySelectorAll('.tp-flow-edge').forEach((el,i) => {
+        const id = g.edges[i].id;
+        el.classList.toggle('is-visited',path.traversed.has(id));
+        el.classList.toggle('is-active',path.edge === id);
+      });
+      status.textContent = path.active ? tr(
+        'السطر ' + vm.line + ' · يضيء فقط ما طابقه التتبّع.',
+        'Line ' + vm.line + ' · Only confirmed trace matches are highlighted.'
+      ) : tr('لا توجد عقدة مطابقة بوضوح لهذه الخطوة.', 'This step has no unambiguous matching node.');
+    }
 
     function clearWatchdog() {
       if (state.watchdogTimer) {
@@ -666,6 +814,7 @@
             } else {
               setEngineBadge('error', 'يوجد خطأ بالكود', 'Error detected');
             }
+            if (normalized.steps.length) analyzeFlow(state.source);
             renderAll();
             return;
           }
@@ -728,9 +877,10 @@
     }
 
     function runTrace() {
-      stopAutoPlay();
+      invalidateRun();
       const input = $('tpCodeInput');
       state.source = input ? input.value : state.source;
+      renderAll();
       sendWorkerRequest(
         { type: 'trace', source: state.source },
         state.workerReady ? 'جارٍ تنفيذ التتبّع...' : 'جارٍ تحميل المحرك...',
@@ -948,6 +1098,7 @@
 
     function renderAll(animateStep = false) {
       const vm = buildStepViewModel(state.trace, state.stepIndex, state.source);
+      renderFlow(vm);
 
       // 1. بطاقة التشخيص (تظهر للأخطاء وتجاوز الميزانية مع إبقاء الخطوات الجزئية متاحة)
       renderDiagnosticCard(vm.diagnostic);
@@ -1117,7 +1268,7 @@
 
     function selectExample(exId) {
       const found = STARTER_EXAMPLES.find(e => e.id === exId) || STARTER_EXAMPLES[0];
-      stopAutoPlay();
+      invalidateRun();
       state.activeExampleId = found.id;
       state.source = found.code;
       state.trace = null;
@@ -1184,6 +1335,8 @@
       navBtn.classList.remove('is-active');
       navBtn.removeAttribute('aria-current');
       terminateWorker(reason || 'leave');
+      stopFlowWorker();
+      if (flowStatus === 'loading') flowStatus = 'unavailable';
     }
 
     /* ---------- ربط الأحداث ---------- */
@@ -1247,7 +1400,7 @@
     });
 
     $('tpClearBtn').addEventListener('click', () => {
-      stopAutoPlay();
+      invalidateRun();
       state.source = '';
       state.trace = null;
       state.stepIndex = 0;
@@ -1261,7 +1414,12 @@
     });
 
     const codeInput = $('tpCodeInput');
-    codeInput.addEventListener('input', syncEditorOverlay);
+    codeInput.addEventListener('input', () => {
+      invalidateRun();
+      state.source = codeInput.value;
+      syncEditorOverlay();
+      renderAll();
+    });
     codeInput.addEventListener('scroll', () => {
       const layer = $('tpHighlightLayer');
       const gutter = $('tpGutter');
@@ -1350,6 +1508,7 @@
     normalizeWorkerResponse,
     buildStepViewModel,
     buildSceneModel,
+    buildFlowOverlay,
     shouldAnimateStep,
     isScalarChange
   };

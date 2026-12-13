@@ -181,10 +181,10 @@ test('highlightJavaScriptLine escapes HTML/XSS payloads safely and highlights to
   assert.ok(html.includes('<span class="exec-tok-comment">// note</span>'));
 });
 
-test('all 4 starter examples run cleanly through trace-worker and produce expected outputs', async () => {
-  assert.equal(STARTER_EXAMPLES.length, 4);
+test('all 5 starter examples run cleanly through trace-worker and produce expected outputs', async () => {
+  assert.equal(STARTER_EXAMPLES.length, 5);
   assert.equal(UI_TIMEOUT_MS, 5000);
-  const expectedOutputs = ['24', 'Pass', '95', '6'];
+  const expectedOutputs = ['24', 'Pass', '95', '6', '11'];
 
   for (let i = 0; i < STARTER_EXAMPLES.length; i++) {
     const ex = STARTER_EXAMPLES[i];
