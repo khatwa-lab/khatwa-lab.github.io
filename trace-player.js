@@ -645,6 +645,16 @@
         return;
       }
       $('tpFlowTitle').textContent = tr('مخطط التنفيذ من نفس التشغيل', 'Flowchart from the same run');
+      const legend = $('tpFlowLegend');
+      if (legend) {
+        legend.hidden = !flowGraph;
+        if (legend.dataset.locale !== getLang()) {
+          legend.dataset.locale = getLang();
+          legend.setAttribute('aria-label', tr('مفتاح المخطط', 'Flowchart legend'));
+          legend.innerHTML = ['active', 'observed', 'neutral'].map((key,i) => '<li class="tp-flow-key--' + key + '">' +
+            esc([tr('الخطوة الحالية','Current step'),tr('مسار مرصود','Observed path'),tr('غير مرصود','Not observed')][i]) + '</li>').join('');
+        }
+      }
       if (!flowGraph) {
         status.textContent = flowStatus === 'loading'
           ? tr('جارٍ إعداد المخطط…', 'Building the flowchart…')
@@ -658,20 +668,29 @@
         const edges = g.edges.map(e => {
           const points = e.points.map(p => Number(p.x) + ',' + Number(p.y)).join(' ');
           const caption = tr(e.labelAr, e.labelEn);
-          return '<g class="tp-flow-edge"><polyline points="' + points + '" marker-end="url(#tpFlowArrow)"/>' +
+          return '<g class="tp-flow-edge"><polyline points="' + points + '" marker-end="url(#tpFlowArrowNeutral)"/>' +
             (e.labelPos && caption ? '<text x="' + Number(e.labelPos.x) + '" y="' + Number(e.labelPos.y) + '">' + esc(caption) + '</text>' : '') + '</g>';
         }).join('');
         const nodes = g.nodes.map(n => {
           const {x,y,w,h} = n, cx = x + w / 2, cy = y + h / 2;
-          const box = n.shape === 'diamond'
-            ? '<polygon points="' + [cx+','+y,(x+w)+','+cy,cx+','+(y+h),x+','+cy].join(' ') + '"/>'
-            : '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (n.shape === 'pill' ? 22 : 9) + '"/>';
+          const polygon = points => '<polygon points="' + points.map(([px,py]) => px+','+py).join(' ') + '"/>';
+          const skew = Math.min(15,w/8);
+          let box;
+          switch (n.shape) {
+            case 'diamond': box = polygon([[cx,y],[x+w,cy],[cx,y+h],[x,cy]]); break;
+            case 'hexagon': box = polygon([[x+skew,y],[x+w-skew,y],[x+w,cy],[x+w-skew,y+h],[x+skew,y+h],[x,cy]]); break;
+            case 'parallelogram': box = polygon([[x+skew,y],[x+w,y],[x+w-skew,y+h],[x,y+h]]); break;
+            default: box = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (n.shape === 'pill' ? 22 : 9) + '"/>';
+          }
           const name = tr(n.labelAr,n.labelEn), snippet = n.kind === 'start' || n.kind === 'end' ? String(name || '') : String(n.displayCode || name || '');
-          return '<g class="tp-flow-node"><title>' + esc(name + ': ' + snippet) + '</title>' + box +
+          return '<g class="tp-flow-node" data-kind="' + esc(n.kind) + '"><title>' + esc(name + ': ' + snippet) + '</title>' + box +
             '<text x="' + cx + '" y="' + cy + '" dominant-baseline="middle" text-anchor="middle" direction="ltr">' + esc(snippet.length > 27 ? snippet.slice(0,26) + '…' : snippet) + '</text></g>';
         }).join('');
         host.innerHTML = '<svg role="img" aria-labelledby="tpFlowTitle tpFlowStatus" viewBox="0 0 ' + Number(g.width) + ' ' + Number(g.height) + '">' +
-          '<defs><marker id="tpFlowArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="currentColor"/></marker></defs>' + edges + nodes + '</svg>';
+          '<defs>' + ['Neutral', 'Observed', 'Active'].map(fill => '<marker id="tpFlowArrow' + fill +
+            '" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" markerUnits="userSpaceOnUse" orient="auto">' +
+            '<path class="tp-flow-arrow--' + fill.toLowerCase() + '" d="M0 0 L8 4 L0 8Z"/></marker>').join('') +
+          '</defs>' + edges + nodes + '</svg>';
         flowSvg = g;
         flowLanguage = locale;
       }
@@ -685,6 +704,8 @@
         const id = g.edges[i].id;
         el.classList.toggle('is-visited',path.traversed.has(id));
         el.classList.toggle('is-active',path.edge === id);
+        el.firstElementChild.setAttribute('marker-end', 'url(#tpFlowArrow' +
+          (path.edge === id ? 'Active' : path.traversed.has(id) ? 'Observed' : 'Neutral') + ')');
       });
       status.textContent = path.active ? tr(
         'السطر ' + vm.line + ' · يضيء فقط ما طابقه التتبّع.',

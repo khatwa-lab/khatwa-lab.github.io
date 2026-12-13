@@ -3585,17 +3585,44 @@ html[lang="en"] .sec-link [data-l="ar"],html:not([lang="en"]) .sec-link [data-l=
 .tp-scene-term .is-hot{font-weight:700}
 .tp-sterm-line{overflow-wrap:anywhere}
 
-/* Simulator flowchart: neutral structure, observed path, and current step. */
+/* Shared simulator theme: active, observed, and unobserved are distinct without color alone. */
+.tp-view {
+  --tp-now: var(--blue, #115b9b);
+  --tp-now-bg: var(--blue-soft, #ebf5ff);
+  --tp-seen: var(--olive, #306c45);
+  --tp-seen-bg: var(--olive-soft, #e8f4eb);
+  --tp-idle: var(--ink3, #526472);
+}
+.tp-view .tp-event-banner { border-inline-start: 3px solid var(--tp-now); }
+.tp-view .tp-sbox.active { border-color: var(--tp-now); background: var(--tp-now-bg); }
 .tp-flow-section { min-width: 0; }
 .tp-flow-section > h3 { margin: 0; }
 .tp-flow-status { margin: .25rem 0 .6rem; font-size: .82rem; overflow-wrap: anywhere; }
-.tp-flow-chart { max-block-size: 30rem; overflow: auto; border: 1px solid currentColor; border-radius: .75rem; }
-.tp-flow-chart svg { display: block; width: 100%; min-width: 0; height: auto; color: var(--ink, currentColor); }
+.tp-flow-key { list-style: none; display: flex; flex-wrap: wrap; gap: .3rem 1rem; padding: 0; margin: 0 0 .6rem; font-size: .82rem; }
+.tp-flow-key[hidden] { display: none; }
+.tp-flow-key li { display: inline-flex; align-items: center; gap: .35rem; }
+.tp-flow-key li::before { content: ""; inline-size: .85rem; border-block-start: 2px solid var(--tp-seen); }
+.tp-flow-key .tp-flow-key--active::before { border-block-start: 4px double var(--tp-now); }
+.tp-flow-key .tp-flow-key--neutral::before { border-block-start: 2px dashed var(--tp-idle); }
+.tp-flow-chart {
+  max-block-size: 32rem; overflow: auto; border: 1px solid var(--line2); border-radius: .85rem;
+  background: radial-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 15px 15px, var(--stage);
+}
+.tp-flow-chart svg { display: block; width: min(100%, 58rem); margin-inline: auto; min-width: 0; height: auto; color: var(--ink); }
 .tp-flow-chart text { fill: currentColor; font: 15px system-ui, sans-serif; }
-.tp-flow-node rect, .tp-flow-node polygon { fill: none; stroke: currentColor; stroke-width: 1.5; }
-.tp-flow-edge polyline { fill: none; stroke: currentColor; opacity: .48; stroke-width: 1.5; }
-.tp-flow-edge.is-visited polyline { stroke: #287a55; opacity: 1; stroke-width: 3; }
-.tp-flow-edge.is-active polyline { stroke-width: 5; }
-.tp-flow-node.is-visited :is(rect,polygon) { stroke: #287a55; stroke-width: 3; }
-.tp-flow-node.is-active :is(rect,polygon) { fill: #287a55; stroke: currentColor; stroke-width: 3; }
-.tp-flow-node.is-active text { fill: #fff; font-weight: 700; }
+.tp-flow-node :is(rect,polygon) { fill: var(--card); stroke: var(--tp-idle); stroke-width: 1.5; stroke-dasharray: 5 3; }
+.tp-flow-edge polyline { fill: none; stroke: var(--tp-idle); stroke-dasharray: 5 3; opacity: .75; stroke-width: 1.7; }
+.tp-flow-edge text { fill: var(--ink2); paint-order: stroke; stroke: var(--stage); stroke-width: 4; stroke-linejoin: round; }
+.tp-flow-arrow--neutral { fill: var(--tp-idle); }
+.tp-flow-arrow--observed { fill: var(--tp-seen); }
+.tp-flow-arrow--active { fill: var(--tp-now); }
+.tp-flow-edge.is-visited polyline { stroke: var(--tp-seen); stroke-dasharray: none; opacity: 1; stroke-width: 3; }
+.tp-flow-edge.is-active polyline { stroke: var(--tp-now); stroke-width: 4.5; filter: drop-shadow(0 0 3px var(--tp-now)); }
+.tp-flow-node.is-visited :is(rect,polygon) { stroke: var(--tp-seen); fill: var(--tp-seen-bg); stroke-dasharray: none; stroke-width: 2.4; }
+.tp-flow-node.is-active :is(rect,polygon) {
+  fill: var(--tp-now-bg); stroke: var(--tp-now); stroke-width: 4; filter: drop-shadow(0 0 3px var(--tp-now));
+}
+.tp-flow-node.is-active text { font-weight: 750; }
+@media (prefers-reduced-motion: reduce) {
+  .tp-flow-edge.is-active polyline, .tp-flow-node.is-active :is(rect,polygon) { filter: none; }
+}
