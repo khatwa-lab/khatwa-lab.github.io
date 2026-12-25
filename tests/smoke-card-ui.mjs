@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createServer} from 'node:http';
-import {mkdtemp,readFile,rm,realpath,stat} from 'node:fs/promises';
+import {mkdtemp,readFile,rm,realpath,stat,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve,dirname,basename,extname,sep} from 'node:path';
 const root=resolve('.');
@@ -21,7 +21,7 @@ const profile=await mkdtemp(join(tmpdir(),'khatwa-card-test-'));
 const chrome=process.env.CHROME_EXE||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const child=spawn(chrome,['--headless=new','--remote-debugging-port=0','--user-data-dir='+profile,'--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-component-update','--disable-sync','--disable-default-apps','--window-size=1440,1000','about:blank'],{stdio:'ignore',windowsHide:true});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-let socket, seq=0,passed=0;
+let socket, seq=0,passed=0,loadEvents=0;
 const pending=new Map(),errors=[],failedRequests=[];
 async function rpc(method,params={}){
  const id=++seq;return new Promise((ok,fail)=>{const timer=setTimeout(()=>{pending.delete(id);fail(Error('CDP timeout '+method));},15000);pending.set(id,{ok,fail,timer});socket.send(JSON.stringify({id,method,params}));});
@@ -29,7 +29,12 @@ async function rpc(method,params={}){
 async function js(expression){const r=await rpc('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;}
 function check(name,actual,expected=true){assert.deepEqual(actual,expected,name);console.log('PASS',name);passed++;}
 async function until(expression,ms=12000){for(let spent=0;spent<ms;spent+=100){if(await js(expression))return;await wait(100);}throw Error('Timed out: '+expression);}
-const visible=id=>'!document.getElementById('+JSON.stringify(id)+').hidden';
+async function reloadPage(){
+ const before=loadEvents;await rpc('Page.reload');
+ for(let n=0;n<120&&loadEvents===before;n++)await wait(100);
+ assert(loadEvents>before,'New document load event');
+ await until("document.readyState==='complete'&&!!window.khatwaCodeProgress");
+}const visible=id=>'!document.getElementById('+JSON.stringify(id)+').hidden';
 async function click(id) {
  const xy=await js("(()=>{const e=document.getElementById("+JSON.stringify(id)+");e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()");
  await rpc('Input.dispatchMouseEvent',{type:'mouseMoved',...xy});await rpc('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...xy});
@@ -49,7 +54,7 @@ try{
  const targets=await fetch('http://127.0.0.1:'+port+'/json/list').then(r=>r.json());
  socket=new WebSocket(targets.find(x=>x.type==='page').webSocketDebuggerUrl);
  await new Promise((ok,fail)=>{socket.addEventListener('open',ok,{once:true});socket.addEventListener('error',fail,{once:true});});
- socket.addEventListener('message',e=>{const msg=JSON.parse(e.data);if(msg.id){const p=pending.get(msg.id);if(!p)return;pending.delete(msg.id);clearTimeout(p.timer);msg.error?p.fail(Error(JSON.stringify(msg.error))):p.ok(msg.result);}else if(msg.method==='Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails.exception?.description||msg.params.exceptionDetails.text);else if(msg.method==='Log.entryAdded'&&msg.params.entry.level==='error'&&!/favicon.ico/.test(msg.params.entry.url||''))errors.push(msg.params.entry.text);else if(msg.method==='Network.responseReceived'&&msg.params.response.status>=400&&!/favicon.ico/.test(msg.params.response.url))failedRequests.push(msg.params.response.url+':'+msg.params.response.status);});
+ socket.addEventListener('message',e=>{const msg=JSON.parse(e.data);if(msg.id){const p=pending.get(msg.id);if(!p)return;pending.delete(msg.id);clearTimeout(p.timer);msg.error?p.fail(Error(JSON.stringify(msg.error))):p.ok(msg.result);}else if(msg.method==='Page.loadEventFired')loadEvents++;else if(msg.method==='Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails.exception?.description||msg.params.exceptionDetails.text);else if(msg.method==='Log.entryAdded'&&msg.params.entry.level==='error'&&!/favicon.ico/.test(msg.params.entry.url||''))errors.push(msg.params.entry.text);else if(msg.method==='Network.responseReceived'&&msg.params.response.status>=400&&!/favicon.ico/.test(msg.params.response.url))failedRequests.push(msg.params.response.url+':'+msg.params.response.status);});
  await rpc('Runtime.enable');await rpc('Page.enable');await rpc('Log.enable');await rpc('Network.enable');
  await rpc('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
  await rpc('Page.navigate',{url:origin+'/'});
@@ -60,14 +65,45 @@ try{
  check('signature loaded',await js("document.querySelector('#m7LogoSlot img').naturalWidth>0"));
  check('fresh progress',await js("document.getElementById('dashPathCount').textContent.trim()"),'0 / 20');
  await layout('Arabic desktop',1440,1000,false);
+ if(process.env.KHATWA_ORBIT_SCREENSHOT) await writeFile(process.env.KHATWA_ORBIT_SCREENSHOT,Buffer.from((await rpc('Page.captureScreenshot',{format:'png'})).data,'base64'));
+ check('desktop orbit default',await js("!document.getElementById('kpOrbitStage').hidden&&document.getElementById('dashGrid').hidden"));
+ check('5 orbital sections',await js("document.querySelectorAll('.kp-planet').length"),5);
+ check('selected path center',await js("document.getElementById('kpPlanetPath').getAttribute('aria-pressed')"),'true');
+ check('mode icon only and accessible',await js("document.getElementById('kpModeToggle').innerText.trim()===''&&!!document.getElementById('kpModeToggle').getAttribute('aria-label')"));
+ const orbitBefore=await js("document.getElementById('kpPlanetFlow').style.getPropertyValue('--kp-x')");
+ await wait(450);
+ check('orbit actually moves',await js("document.getElementById('kpPlanetFlow').style.getPropertyValue('--kp-x')")!==orbitBefore);
+ const xy=()=>js("['--kp-x','--kp-y'].map(k=>parseFloat(document.getElementById('kpPlanetFlow').style.getPropertyValue(k)))");
+ const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ await rpc('Input.dispatchMouseEvent',{type:'mouseMoved',x:5,y:5});await wait(200);
+ const normalStart=await xy();await wait(450);const normalDistance=distance(normalStart,await xy());
+ const orbitalPoint=await js("(()=>{const r=document.getElementById('kpOrbitStage').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+15};})()");
+ await rpc('Input.dispatchMouseEvent',{type:'mouseMoved',...orbitalPoint});await wait(350);
+ const slowStart=await xy();await wait(450);const slowDistance=distance(slowStart,await xy());
+ console.log('orbit displacement normal vs hover',normalDistance,slowDistance);
+ check('hover significantly slows rather than stops',slowDistance>.05&&slowDistance<normalDistance*.65);
+ await click('kpMotionToggle');await wait(350);
+ const pausedBefore=await js("document.getElementById('kpPlanetFlow').style.getPropertyValue('--kp-x')");
+ await wait(350);
+ const pausedAfter=await js("document.getElementById('kpPlanetFlow').style.getPropertyValue('--kp-x')");
+ check('motion pauses',Math.abs(parseFloat(pausedBefore)-parseFloat(pausedAfter))<1);
+ await click('kpSpeedToggle');check('speed two',await js("document.getElementById('kpSpeedNumber').textContent"),'2×');
+ await click('kpSpeedToggle');check('speed three',await js("document.getElementById('kpSpeedNumber').textContent"),'3×');
+ await click('kpPlanetFlow');await wait(700);
+ check('new section becomes center',await js("document.getElementById('kpPlanetFlow').classList.contains('kp-center')&&Math.abs(parseFloat(document.getElementById('kpPlanetFlow').style.getPropertyValue('--kp-x')))<4"));
+ await click('kpOrbitOpen');await until(visible('flowStudioView'));check('orbital open routes',await js("location.hash.includes('flow')"));
+ await click('navHomeBtn');await until(visible('homeDashboardView'));
  const coords=await js("(()=>{const r=document.getElementById('dashSubheading').getBoundingClientRect();return {x:r.left+r.width*.5,y:r.top+r.height*.5};})()");
  await rpc('Input.dispatchMouseEvent',{type:'mouseMoved',...coords});await wait(220);
  check('actual mouse reading line',await js("document.getElementById('dashSubheading').classList.contains('reading-guide-active')&&parseFloat(document.getElementById('dashSubheading').style.getPropertyValue('--rg-w'))>30"));
  await layout('Arabic mobile after mouse',320,850,true);
+ check('mobile has fixed cards',await js("document.getElementById('kpOrbitStage').hidden&&!document.getElementById('dashGrid').hidden&&document.getElementById('kpModeTools').hidden"));
  check('reading guide clears at mobile',await js("!document.getElementById('dashSubheading').classList.contains('reading-guide-active')"));
  await layout('Arabic mobile 360',360,850,true);
  await layout('Arabic tablet 768',768,850,true);
  await layout('Arabic desktop restored',1440,1000,false);
+ check('responsive orbit restores',await js("!document.getElementById('kpOrbitStage').hidden"));
+ await click('kpModeToggle');check('fixed card toggle',await js("document.getElementById('kpOrbitStage').hidden&&!document.getElementById('dashGrid').hidden"));
  await click('dashOpenPathBtn');await until(visible('learningPathView'));check('20 lesson nodes',await js("document.querySelectorAll('#pathUnits [data-open-key]').length"),20);
  check('5 learning units',await js("document.querySelectorAll('#pathUnits [data-unit]').length"),5);
  await click('navHomeBtn');await until(visible('homeDashboardView'));
@@ -75,7 +111,7 @@ try{
  await js("document.querySelector('.ex[data-q=\"0\"] [data-i=\"0\"]').click();document.querySelector('.ex[data-q=\"1\"] [data-i=\"1\"]').click()");
  check('actual exercises completed',await js("window.khatwaCodeProgress.isDone('io')"));
  await click('navHomeBtn');await until(visible('homeDashboardView'));check('dashboard progress updated',await js("document.getElementById('dashPathCount').textContent.trim()"),'1 / 20');
- await rpc('Page.reload');await until("document.readyState==='complete'&&document.getElementById('dashPathCount')?.textContent.trim()==='1 / 20'");check('progress persists after reload',await js("window.khatwaCodeProgress.isDone('io')"));
+ await reloadPage();await until("document.readyState==='complete'&&document.getElementById('dashPathCount')?.textContent.trim()==='1 / 20'");check('progress persists after reload',await js("window.khatwaCodeProgress.isDone('io')"));
  await click('dashCardLesson');await until(visible('lessonLayout'));await click('navHomeBtn');await until(visible('homeDashboardView'));
  await click('dashCardFlow');await until(visible('flowStudioView'));check('Flow route',await js("location.hash.includes('flow')"));await click('navHomeBtn');await until(visible('homeDashboardView'));
  await click('dashCardExec');await until(visible('executionView'));check('execution route',await js("location.hash.includes('exec')"));await click('navHomeBtn');await until(visible('homeDashboardView'));
@@ -102,9 +138,13 @@ try{
  await js("document.querySelector('[data-pick=night]').click()");
  check('night theme selected',await js("document.documentElement.dataset.theme"),'night');
  await click('settingsCloseBtn');
- await rpc('Page.reload');await until("document.readyState==='complete'&&document.documentElement.dataset.theme==='night'");
+ await reloadPage();await until("document.readyState==='complete'&&document.documentElement.dataset.theme==='night'");
+ check('card preference persisted',await js("document.getElementById('kpOrbitStage').hidden&&!document.getElementById('dashGrid').hidden"));
  check('theme and language persisted',await js("[document.documentElement.dataset.theme,document.documentElement.lang]"),['night','en']);
+ await click('kpModeToggle');check('orbit mode returns',await js("!document.getElementById('kpOrbitStage').hidden"));
  await rpc('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+ await until("document.getElementById('kpOrbitStage').hidden&&!document.getElementById('dashGrid').hidden");
+ check('reduced motion card fallback',await js("document.getElementById('kpOrbitStage').hidden&&!document.getElementById('dashGrid').hidden"));
  await rpc('Input.dispatchMouseEvent',{type:'mouseMoved',...coords});await wait(150);
  check('reduced motion disables reading line',await js("!document.getElementById('dashSubheading').classList.contains('reading-guide-active')"));
  await js("location.href='security.html'");await until("document.readyState==='complete'&&!!document.querySelector('.sec-hero')");

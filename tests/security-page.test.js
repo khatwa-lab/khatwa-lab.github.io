@@ -36,7 +36,7 @@ test('limits stated on the page match the real trace-worker defaults', () => {
 
 test('the main page links to the security page and no code does network requests', () => {
   assert.match(index, /href="security\.html"/);
-  for (const f of ['app.js', 'extras.js', 'execution-view.js', 'trace-player.js', 'learning-path.js', 'custom-color.js', 'ai-track.js', 'security.js']) {
+  for (const f of ['app.js', 'extras.js', 'execution-view.js', 'trace-player.js', 'learning-path.js', 'custom-color.js', 'ai-track.js', 'security.js', 'reading-guide.js', 'orbit-portal.js']) {
     assert.doesNotMatch(fs.readFileSync(path.join(root, f), 'utf8'), /\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon/, f);
   }
 });

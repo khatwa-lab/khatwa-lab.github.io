@@ -29,7 +29,7 @@ test('every inline script is allowed by an exact sha256 in the CSP', () => {
 });
 
 test('no runtime requests to third-party hosts for fonts or code', () => {
-  for (const f of ['index.html', 'styles.css', 'app.js', 'extras.js', 'execution-view.js', 'trace-player.js', 'learning-path.js', 'custom-color.js', 'ai-track.js']) {
+  for (const f of ['index.html', 'styles.css', 'app.js', 'extras.js', 'execution-view.js', 'trace-player.js', 'learning-path.js', 'custom-color.js', 'ai-track.js', 'reading-guide.js', 'orbit-portal.js']) {
     const s = fs.readFileSync(path.join(root, f), 'utf8');
     assert.doesNotMatch(s, /fonts\.googleapis|fonts\.gstatic|cdn\.jsdelivr|unpkg\.com|cdnjs/i, f);
   }

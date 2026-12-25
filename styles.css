@@ -4200,3 +4200,23 @@ html[lang="en"] .sec-link [data-l="ar"],html:not([lang="en"]) .sec-link [data-l=
   .reading-guide-prose::after{content:"";display:none;position:absolute;pointer-events:none;left:var(--rg-x,0);top:var(--rg-y,0);width:var(--rg-w,0);height:1.5px;border-radius:2px;background:var(--clay);box-shadow:0 0 5px color-mix(in srgb,var(--clay) 55%,transparent)}
   .reading-guide-prose.reading-guide-active::after{display:block}
 }
+
+/* Optional orbital portal; the tested five-card dashboard stays intact. */
+.kp-mode-tools{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-block:0 8px}
+.kp-icon-control{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:44px;height:44px;padding:8px 10px;border:1px solid var(--line2);border-radius:12px;background:var(--card);color:var(--clay)}
+.kp-icon-control svg{width:22px;height:22px;flex:none}
+.kp-icon-control:hover{border-color:var(--clay)}
+.kp-speed-control{min-width:60px;font:600 12px/1 var(--mono)}
+.kp-orbit-stage{position:relative;isolation:isolate;min-width:0;height:480px;margin:0 auto 8px;overflow:hidden}
+.kp-orbit-ring{position:absolute;left:50%;top:50%;width:calc(var(--kp-rx,270px)*2);height:calc(var(--kp-ry,175px)*2);transform:translate(-50%,-50%);border-radius:50%;border:1px solid color-mix(in srgb,var(--clay) 28%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--clay) 8%,transparent);pointer-events:none}
+.kp-planets{position:absolute;inset:0}
+.kp-planet{position:absolute;z-index:1;left:50%;top:50%;width:138px;min-height:88px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:6px 4px;color:var(--ink);border:0;background:none;text-align:center;transform:translate(-50%,-50%) translate3d(var(--kp-x,0),var(--kp-y,0),0)}
+.kp-planet .dash-icon-glass{width:60px;height:60px;border-radius:18px;box-shadow:0 0 22px color-mix(in srgb,var(--card-accent,#5B3FD9) 40%,transparent);filter:saturate(1.3) brightness(1.09)}
+.kp-planet .dash-icon-glass svg{width:48px;height:48px}
+.kp-planet-label{max-width:138px;font:700 14px/1.25 var(--head);overflow-wrap:anywhere;color:var(--ink)}
+.kp-planet.kp-center{z-index:3}
+.kp-planet.kp-center .dash-icon-glass{width:84px;height:84px;border-radius:22px;box-shadow:0 0 39px 4px color-mix(in srgb,var(--card-accent,#5B3FD9) 46%,transparent)}
+.kp-planet.kp-center .dash-icon-glass svg{width:68px;height:68px}
+.kp-planet:hover,.kp-planet:focus-visible{z-index:4}
+.kp-open{position:absolute;z-index:5;left:50%;top:calc(50% + 71px);transform:translateX(-50%);min-height:44px;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.kp-orbit-stage,.kp-mode-tools{display:none!important}}
