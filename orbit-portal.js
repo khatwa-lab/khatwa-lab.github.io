@@ -79,7 +79,7 @@
   }
   function draw(now){
     frame=0;
-    if(!active()||home.hidden||document.hidden)return;
+    if(!active()){sync();return;} if(home.hidden||document.hidden)return;
     const dt=last?Math.min(now-last,50):16;last=now;
     if(!paused&&!focused)phase+=dt*.000052*speeds[speedIndex]*(hovered ? .12 : 1);
     const rx=Math.min(275,stage.clientWidth*.32),ry=Math.min(176,stage.clientHeight*.37);
@@ -126,5 +126,51 @@
   document.addEventListener('khatwa:ui-change',syncLabels);
   new MutationObserver(()=>{if(home.hidden){stop();hovered=focused=false;}else {syncLabels();schedule();}})
     .observe(home,{attributes:true,attributeFilter:['hidden']});
+  // Compact internal switcher: the normal navigation remains available everywhere.
+  const inner=$('kpInnerOrbit'), innerToggle=$('kpInnerToggle'), innerStage=$('kpInnerStage'), innerNodes=$('kpInnerPlanets');
+  const bar=$('modeBar');
+  if(inner&&innerToggle&&innerStage&&bar&&innerNodes){
+    const positions=[[50,12],[83,35],[73,82],[27,82],[17,35]];
+    const shortcuts=items.map((item,index)=>{
+      const button=document.createElement('button'), label=document.createElement('span');
+      const icon=item.button.querySelector('.dash-icon-glass').cloneNode(true);
+      const ids=new Map();
+      icon.querySelectorAll('[id]').forEach(el=>{const original=el.id;el.id='ki-'+original;ids.set(original,el.id);});
+      icon.querySelectorAll('*').forEach(el=>{for(const attr of [...el.attributes]){
+        const changed=attr.value.replace(/url\(#([^)]+)\)/g,(value,id)=>ids.has(id)?'url(#'+ids.get(id)+')':value);
+        if(changed!==attr.value)el.setAttribute(attr.name,changed);
+      }});
+      button.id='kpInner'+item.name; button.type='button';
+      button.className='kp-inner-planet dash-accent-'+item.name.toLowerCase();
+      button.style.setProperty('--ki-x',positions[index][0]+'%');
+      button.style.setProperty('--ki-y',positions[index][1]+'%');
+      button.append(icon,label);innerNodes.append(button);
+      const tab=$('nav'+item.name+'Btn');
+      button.addEventListener('click',()=>{closeInner();tab.click();});
+      return {button,label,tab,item};
+    });
+    function closeInner(){innerStage.hidden=true;innerToggle.setAttribute('aria-expanded','false');}
+    function updateInner(){
+      const hide=home.hidden===false||bar.hidden||!capable.matches||reduced.matches;
+      inner.hidden=hide;
+      if(hide)closeInner();
+      labelControl(innerToggle,tr('اختصارات الأقسام المدارية','Orbital section shortcuts'));
+      innerStage.setAttribute('aria-label',tr('اختصارات الأقسام','Section shortcuts'));
+      shortcuts.forEach(({button,label,tab,item})=>{
+        label.textContent=item.title.textContent;labelControl(button,label.textContent);
+        if(tab.classList.contains('is-active'))button.setAttribute('aria-current','page');
+        else button.removeAttribute('aria-current');
+      });
+    }
+    innerToggle.addEventListener('click',()=>{if(innerStage.hidden){innerStage.hidden=false;innerToggle.setAttribute('aria-expanded','true');}else closeInner();});
+    inner.addEventListener('keydown',event=>{if(event.key==='Escape'&&!innerStage.hidden){closeInner();innerToggle.focus();}});
+    bar.addEventListener('click',event=>{if(event.target.closest('.mode-tab'))closeInner();});
+    const observeInner=new MutationObserver(updateInner);
+    observeInner.observe(home,{attributes:true,attributeFilter:['hidden']});
+    observeInner.observe(bar,{attributes:true,attributeFilter:['hidden','class'],subtree:true});
+    capable.addEventListener('change',updateInner);reduced.addEventListener('change',updateInner);
+    document.addEventListener('khatwa:ui-change',updateInner);
+    updateInner();
+  }
   sync();
 })();
