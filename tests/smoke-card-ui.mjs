@@ -68,7 +68,8 @@ try{
  if(process.env.KHATWA_ORBIT_SCREENSHOT) await writeFile(process.env.KHATWA_ORBIT_SCREENSHOT,Buffer.from((await rpc('Page.captureScreenshot',{format:'png'})).data,'base64'));
  check('desktop orbit default',await js("!document.getElementById('kpOrbitStage').hidden&&document.getElementById('dashGrid').hidden"));
  check('5 orbital sections',await js("document.querySelectorAll('.kp-planet').length"),5);
- check('selected path center',await js("document.getElementById('kpPlanetPath').getAttribute('aria-pressed')"),'true');
+ check('brand sun initially centered',await js("!document.getElementById('kpBrandSun').hidden&&document.getElementById('kpBrandSun').querySelector('img').naturalWidth>0&&document.querySelectorAll('.kp-planet.kp-center').length===0&&document.getElementById('kpOrbitOpen').hidden"));
+ check('brand sun links safely to Instagram',await js("(()=>{const a=document.getElementById('kpBrandSun');return a.href==='https://www.instagram.com/m7.ai.g/'&&a.target==='_blank'&&a.relList.contains('noopener')&&a.relList.contains('noreferrer')})()"));
  check('mode icon only and accessible',await js("document.getElementById('kpModeToggle').innerText.trim()===''&&!!document.getElementById('kpModeToggle').getAttribute('aria-label')"));
  const orbitBefore=await js("document.getElementById('kpPlanetFlow').style.getPropertyValue('--kp-x')");
  await wait(450);
@@ -93,6 +94,7 @@ try{
  check('new section becomes center',await js("document.getElementById('kpPlanetFlow').classList.contains('kp-center')&&Math.abs(parseFloat(document.getElementById('kpPlanetFlow').style.getPropertyValue('--kp-x')))<4"));
  await click('kpOrbitOpen');await until(visible('flowStudioView'));check('orbital open routes',await js("location.hash.includes('flow')"));
  await click('navHomeBtn');await until(visible('homeDashboardView'));
+ await click('kpBrandReset');check('return to brand',await js("!document.getElementById('kpBrandSun').hidden&&document.getElementById('kpOrbitOpen').hidden&&document.querySelectorAll('.kp-planet.kp-center').length===0"));
  const coords=await js("(()=>{const r=document.getElementById('dashSubheading').getBoundingClientRect();return {x:r.left+r.width*.5,y:r.top+r.height*.5};})()");
  await rpc('Input.dispatchMouseEvent',{type:'mouseMoved',...coords});await wait(220);
  check('actual mouse reading line',await js("document.getElementById('dashSubheading').classList.contains('reading-guide-active')&&parseFloat(document.getElementById('dashSubheading').style.getPropertyValue('--rg-w'))>30"));

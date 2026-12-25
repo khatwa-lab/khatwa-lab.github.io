@@ -5,7 +5,7 @@
   const home = $('homeDashboardView'), grid = $('dashGrid'), stage = $('kpOrbitStage');
   if(!home || !grid || !stage) return;
   const tools = $('kpModeTools'), mode = $('kpModeToggle'), motion = $('kpMotionToggle'), speed = $('kpSpeedToggle');
-  const open = $('kpOrbitOpen'), status = $('kpOrbitStatus'), planets = $('kpPlanets');
+  const open = $('kpOrbitOpen'), status = $('kpOrbitStatus'), planets = $('kpPlanets'); const brand = $('kpBrandSun'), brandReset = $('kpBrandReset');
   const capable = matchMedia('(min-width:880px) and (hover:hover) and (pointer:fine)');
   const reduced = matchMedia('(prefers-reduced-motion:reduce)');
   const en = () => document.documentElement.lang === 'en';
@@ -39,7 +39,7 @@
   });
   let preferred='orbit';
   try{preferred=localStorage.getItem('khatwa-dashboard-presentation')==='cards'?'cards':'orbit';}catch{}
-  let selected=items[0], paused=false, speedIndex=0, hovered=false, focused=false, frame=0, last=0, phase=Math.PI/4;
+  let selected=null, paused=false, speedIndex=0, hovered=false, focused=false, frame=0, last=0, phase=Math.PI/4;
   const speeds=[1,2,3];
   const active=()=>capable.matches&&!reduced.matches&&preferred==='orbit';
   function labelControl(el,label){el.setAttribute('aria-label',label);el.title=label;}
@@ -56,8 +56,8 @@
       item.button.setAttribute('aria-pressed',String(item===selected));
       item.button.classList.toggle('kp-center',item===selected);
     }
-    open.textContent=tr('افتح القسم','Open section');
-    open.setAttribute('aria-label',tr('افتح ','Open ')+selected.title.textContent);
+    brand.hidden=!!selected; open.hidden=!selected; brandReset.hidden=!selected||!active(); labelControl(brand,'M7 AI.G · Instagram'); labelControl(brandReset,tr('العودة إلى الشعار','Return to M7 AI.G')); open.textContent=tr('افتح القسم','Open section');
+    open.setAttribute('aria-label',tr('افتح ','Open ')+(selected ? selected.title.textContent : 'M7 AI.G'));
   }
   function stop(){if(frame)cancelAnimationFrame(frame);frame=0;last=0;}
   function schedule(){if(!frame&&active()&&!home.hidden&&!document.hidden)frame=requestAnimationFrame(draw);}
@@ -93,14 +93,14 @@
       item.button.style.setProperty('--kp-x',item.x.toFixed(2)+'px');
       item.button.style.setProperty('--kp-y',item.y.toFixed(2)+'px');
     }
-    position(selected,0,0);
+    if(selected)position(selected,0,0);
     outer.forEach((item,index)=>{
       const angle=phase+index*2*Math.PI/outer.length;
       position(item,Math.cos(angle)*rx,Math.sin(angle)*ry);
     });
     schedule();
   }
-  function enter(){if(active())$(selected.action).click();}
+  function enter(){if(active()&&selected)$(selected.action).click();}
   for(const item of items){
     item.button.addEventListener('click',()=>{
       if(item===selected){enter();return;}
@@ -111,7 +111,7 @@
   stage.addEventListener('focusout',e=>{if(!stage.contains(e.relatedTarget))focused=false;});
   stage.addEventListener('pointerenter',()=>{hovered=true;});
   stage.addEventListener('pointerleave',()=>{hovered=false;});
-  open.addEventListener('click',enter);
+  open.addEventListener('click',enter); brandReset.addEventListener('click',()=>{selected=null;syncLabels();status.textContent='M7 AI.G';brand.focus({preventScroll:true});});
   mode.addEventListener('click',()=>{
     preferred=active()?'cards':'orbit';
     try{localStorage.setItem('khatwa-dashboard-presentation',preferred);}catch{}

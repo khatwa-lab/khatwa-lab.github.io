@@ -4218,5 +4218,8 @@ html[lang="en"] .sec-link [data-l="ar"],html:not([lang="en"]) .sec-link [data-l=
 .kp-planet.kp-center .dash-icon-glass{width:84px;height:84px;border-radius:22px;box-shadow:0 0 39px 4px color-mix(in srgb,var(--card-accent,#5B3FD9) 46%,transparent)}
 .kp-planet.kp-center .dash-icon-glass svg{width:68px;height:68px}
 .kp-planet:hover,.kp-planet:focus-visible{z-index:4}
+.kp-brand-sun{position:absolute;z-index:3;left:50%;top:50%;display:grid;place-items:center;width:114px;height:114px;transform:translate(-50%,-50%);border-radius:50%;background:transparent;filter:drop-shadow(0 0 16px color-mix(in srgb,var(--clay) 45%,transparent));transition:filter .18s}
+.kp-brand-sun img{display:block;width:100%;height:100%;object-fit:contain}
+.kp-brand-sun:hover,.kp-brand-sun:focus-visible{filter:drop-shadow(0 0 22px color-mix(in srgb,var(--clay) 66%,transparent))}
 .kp-open{position:absolute;z-index:5;left:50%;top:calc(50% + 71px);transform:translateX(-50%);min-height:44px;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.kp-orbit-stage,.kp-mode-tools{display:none!important}}
