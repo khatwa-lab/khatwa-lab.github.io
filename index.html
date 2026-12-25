@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="night">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ctPPbPrzA9PyiUCr/xeqHitVWuIiY4OAsqC3IcVaoog=' 'sha256-dqlBVi2f2l76M5fjcPu60k8sDtxFCU9Dh0+nBUhzGRs=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-HCaDHhpckdbjS/v6GC17sP4j1IhbsBvjm6QeVDkgCiE=' 'sha256-dqlBVi2f2l76M5fjcPu60k8sDtxFCU9Dh0+nBUhzGRs=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#FAF9F6">
+  <meta name="theme-color" content="#13121A">
   <script>
     try {
       const savedTheme = localStorage.getItem('khatwa-theme');
-      if (['ocean', 'forest', 'plum', 'night'].includes(savedTheme)) {
+      if (savedTheme === 'paper') document.documentElement.removeAttribute('data-theme'); else if (['ocean', 'forest', 'plum', 'night'].includes(savedTheme)) {
         document.documentElement.dataset.theme = savedTheme;
       }
       // English visitors: hide the Arabic first paint until scripts translate it (CSS reveals after 2.5s as a failsafe).

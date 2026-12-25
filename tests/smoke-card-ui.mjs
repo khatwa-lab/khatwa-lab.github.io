@@ -60,7 +60,7 @@ try{
  await rpc('Page.navigate',{url:origin+'/'});
  await until("document.readyState==='complete'&&document.getElementById('dashContinueLabel')?.textContent.includes('01')");
  check('Arabic first',await js("[document.documentElement.lang,document.documentElement.dir]"),['ar','rtl']);
- check('paper default',await js("getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()"),'#FAF9F6');
+ check('night default',await js("getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()"),'#13121A');
  check('five cards',await js("document.querySelectorAll('#dashGrid .dash-card').length"),5);
  check('signature loaded',await js("document.querySelector('#m7LogoSlot img').naturalWidth>0"));
  check('fresh progress',await js("document.getElementById('dashPathCount').textContent.trim()"),'0 / 20');
@@ -99,7 +99,7 @@ try{
  await rpc('Input.dispatchMouseEvent',{type:'mouseMoved',...coords});await wait(220);
  check('actual mouse reading line',await js("document.getElementById('dashSubheading').classList.contains('reading-guide-active')&&parseFloat(document.getElementById('dashSubheading').style.getPropertyValue('--rg-w'))>30"));
  await layout('Arabic mobile after mouse',320,850,true);
- check('mobile has fixed cards',await js("document.getElementById('kpOrbitStage').hidden&&!document.getElementById('dashGrid').hidden&&document.getElementById('kpModeTools').hidden"));
+ check('fresh mobile remains night',await js("document.documentElement.dataset.theme"),'night'); check('mobile has fixed cards',await js("document.getElementById('kpOrbitStage').hidden&&!document.getElementById('dashGrid').hidden&&document.getElementById('kpModeTools').hidden"));
  check('reading guide clears at mobile',await js("!document.getElementById('dashSubheading').classList.contains('reading-guide-active')"));
  await layout('Arabic mobile 360',360,850,true);
  await layout('Arabic tablet 768',768,850,true);
@@ -157,12 +157,12 @@ try{
  await layout('English desktop restored',1440,1000,false);
  await click('navHomeBtn');await until(visible('homeDashboardView'));
  await click('settingsToggle');await until("document.getElementById('settingsPanel').open");
- await js("document.querySelector('[data-pick=night]').click()");
- check('night theme selected',await js("document.documentElement.dataset.theme"),'night');
+ await js("document.querySelector('[data-pick=paper]').click()");
+ check('explicit paper theme selected',await js("getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()"),'#FAF9F6');
  await click('settingsCloseBtn');
- await reloadPage();await until("document.readyState==='complete'&&document.documentElement.dataset.theme==='night'");
+ await reloadPage();await until("document.readyState==='complete'&&getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()==='#FAF9F6'");
  check('card preference persisted',await js("document.getElementById('kpOrbitStage').hidden&&!document.getElementById('dashGrid').hidden"));
- check('theme and language persisted',await js("[document.documentElement.dataset.theme,document.documentElement.lang]"),['night','en']);
+ check('theme and language persisted',await js("[document.documentElement.getAttribute('data-theme'),document.documentElement.lang]"),[null,'en']);
  await click('kpModeToggle');check('orbit mode returns',await js("!document.getElementById('kpOrbitStage').hidden"));
  await rpc('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  await until("matchMedia('(prefers-reduced-motion:reduce)').matches");

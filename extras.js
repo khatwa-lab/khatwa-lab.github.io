@@ -8,7 +8,7 @@
   };
 
   let ui = LS.get('khatwa-ui', 'ar') === 'en' ? 'en' : 'ar';
-  let theme = LS.get('khatwa-theme', 'paper');
+  let theme = LS.get('khatwa-theme', 'night');
   const THEMES = {
     paper: ['ورقي', 'Paper', '#FAF9F6'],
     ocean: ['محيط', 'Ocean', '#F2F6F9'],
@@ -16,7 +16,7 @@
     plum: ['برقوق', 'Plum', '#F7F4F8'],
     night: ['ليلي', 'Night', '#13121A']
   };
-  if (!Object.prototype.hasOwnProperty.call(THEMES, theme)) theme = 'paper';
+  if (!Object.prototype.hasOwnProperty.call(THEMES, theme)) theme = 'night';
 
   /* ---------- نصوص الواجهة الثابتة ---------- */
   const T = {
@@ -512,14 +512,14 @@
 
   /* ---------- ألوان الموقع ---------- */
   function setTheme(t, save = true) {
-    theme = Object.prototype.hasOwnProperty.call(THEMES, t) ? t : 'paper';
+    theme = Object.prototype.hasOwnProperty.call(THEMES, t) ? t : 'night';
     if (save) LS.set('khatwa-theme', theme);
     if (theme === 'paper') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', theme);
     const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = THEMES[theme][2];
     document.querySelectorAll('.swatch').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pick === theme)));
   }
   document.querySelectorAll('.swatch').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.pick)));
-  $('themeReset').addEventListener('click', () => document.querySelector('.swatch[data-pick="paper"]').click());
+  $('themeReset').addEventListener('click', () => document.querySelector('.swatch[data-pick="night"]').click());
 
   /* ---------- خلفية صورة مخصصة (محلية فقط) ---------- */
   const BG_KEY = 'khatwa-custom-bg';

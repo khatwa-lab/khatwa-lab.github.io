@@ -4,7 +4,7 @@
   var ui = 'ar';
   try {
     var t = localStorage.getItem('khatwa-theme');
-    if (['ocean', 'forest', 'plum', 'night'].indexOf(t) !== -1) root.dataset.theme = t;
+    if (t === 'paper') root.removeAttribute('data-theme'); else if (['ocean', 'forest', 'plum', 'night'].indexOf(t) !== -1) root.dataset.theme = t;
     if (localStorage.getItem('khatwa-ui') === 'en') ui = 'en';
   } catch (e) {}
   function apply() {
