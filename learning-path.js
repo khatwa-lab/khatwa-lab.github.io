@@ -159,7 +159,7 @@
   }
 
   /* ---------- حالة العرض والتنقل ---------- */
-  let activeView = 'path'; // 'path' | 'lesson' | 'flow' | 'exec'
+  let activeView = 'home'; // 'home' | 'path' | 'lesson' | 'flow' | 'exec'
   let wsPickerOpen = false;
 
   function centerPillInRail(rail, pill) {
@@ -210,6 +210,7 @@
   }
 
   function buildHash(view) {
+    if (view === 'home') return '#home';
     if (view === 'path') return '#path';
     if (view === 'lesson') {
       const item = getActiveWorkspaceItem();
@@ -220,12 +221,13 @@
       return `#flow/${cid}`;
     }
     if (view === 'exec') return '#exec';
-    return '#path';
+    return '#home';
   }
 
   function parseHash(hashStr) {
     const raw = String(hashStr || '').replace(/^#\/?/, '').trim();
-    if (!raw || raw === 'path') return { view: 'path' };
+    if (!raw || raw === 'home') return { view: 'home' };
+    if (raw === 'path') return { view: 'path' };
     if (raw === 'exec') return { view: 'exec' };
     if (raw === 'flow' || raw.startsWith('flow/')) {
       const part = raw.split('/')[1] || '';
@@ -243,7 +245,7 @@
       }
       return { view: 'lesson', item: null };
     }
-    return { view: 'path' };
+    return { view: 'home' };
   }
 
   function activateLesson(item, opts) {
@@ -267,7 +269,7 @@
 
   function setView(nextView, opts) {
     const options = opts || {};
-    if (!['path', 'lesson', 'flow', 'exec'].includes(nextView)) nextView = 'path';
+    if (!['home', 'path', 'lesson', 'flow', 'exec'].includes(nextView)) nextView = 'home';
     closeWsPicker(false);
     document.body.classList.remove('is-stage-input-focused');
     if (nextView !== 'lesson' && typeof stopPlayback === 'function') {
@@ -278,6 +280,8 @@
     }
     activeView = nextView;
 
+    if ($('homeDashboardView')) $('homeDashboardView').hidden = activeView !== 'home';
+    if ($('modeBar')) $('modeBar').hidden = activeView === 'home';
     $('learningPathView').hidden = activeView !== 'path';
     $('lessonLayout').hidden = activeView !== 'lesson';
     $('flowStudioView').hidden = activeView !== 'flow';
@@ -317,7 +321,8 @@
     if (options.focusTarget) {
       requestAnimationFrame(() => {
         let targetEl = null;
-        if (activeView === 'path') targetEl = $('pathHeroTitle');
+        if (activeView === 'home') targetEl = $('dashHeading');
+        else if (activeView === 'path') targetEl = $('pathHeroTitle');
         else if (activeView === 'lesson') {
           const item = getActiveWorkspaceItem();
           targetEl = item.kind === 'ai' ? $('aiTitle') : $('lessonTitle');
@@ -344,6 +349,7 @@
   function renderModeBar(stats) {
     const lessonTabItem = getNavLessonTarget(stats);
     $('modeBar').setAttribute('aria-label', tr('أقسام المختبر', 'Lab sections'));
+    if ($('navHomeLabel')) $('navHomeLabel').textContent = tr('الرئيسية', 'Home');
     $('navPathLabel').textContent = tr('المسار التعليمي', 'Learning path');
     $('navPathCount').textContent = `${stats.completedCount} / ${stats.total}`;
     $('navLessonLabel').textContent = tr('الدرس الحالي', 'Lesson lab');
@@ -352,8 +358,120 @@
     if ($('navExecLabel')) $('navExecLabel').textContent = tr('مسار التنفيذ', 'Execution view');
     requestAnimationFrame(() => {
       const bar = $('modeBar');
-      if (bar) centerPillInRail(bar, bar.querySelector('.mode-tab.is-active'));
+      if (bar && !bar.hidden) centerPillInRail(bar, bar.querySelector('.mode-tab.is-active'));
     });
+  }
+
+  function renderHomeDashboard(stats) {
+    if (!$('homeDashboardView')) return;
+    const ctaItem = stats.ctaItem;
+    const ctaMeta = getLessonMeta(ctaItem);
+    const ctaNum = pad2(ctaItem.num);
+    const activeItem = getNavLessonTarget(stats);
+    const activeMeta = getLessonMeta(activeItem);
+    const activeNum = pad2(activeItem.num);
+    const pct = Math.round((stats.completedCount / stats.total) * 100);
+    const dirArrow = isEn() ? '→' : '←';
+
+    if ($('dashHeading')) {
+      $('dashHeading').textContent = tr('ابدأ رحلتك في أساسيات البرمجة', 'Learn programming basics step by step');
+    }
+    if ($('dashSubheading')) {
+      $('dashSubheading').textContent = tr(
+        'اختر مساحة العمل المناسبة لك — كل شيء يعمل محلياً داخل متصفحك بوضوح وهدوء.',
+        'Pick where you want to start — everything runs locally in your browser.'
+      );
+    }
+    if ($('dashSummaryText')) {
+      $('dashSummaryText').textContent = tr('20 درساً · 5 وحدات · محلي 100%', '20 lessons · 5 units · 100% local');
+    }
+    if ($('dashGrid')) {
+      $('dashGrid').setAttribute('aria-label', tr('أقسام مختبر خُطوة', 'Khatwa lab sections'));
+    }
+
+    /* Card 1: Learning Path */
+    if ($('dashPathBadge')) $('dashPathBadge').textContent = tr('5 وحدات · 20 درساً', '5 units · 20 lessons');
+    if ($('dashPathCount')) $('dashPathCount').textContent = `${stats.completedCount} / ${stats.total}`;
+    if ($('dashPathTitle')) $('dashPathTitle').textContent = tr('المسار التعليمي', 'Learning Path');
+    if ($('dashPathDesc')) {
+      $('dashPathDesc').textContent = tr(
+        'تدرّج منظّم من الإدخال والإخراج حتى القوائم، التصحيح، والتعامل مع الذكاء الاصطناعي.',
+        'A guided path from input/output through loops, functions, lists, debugging, and working with AI.'
+      );
+    }
+    if ($('dashNextLessonPreview')) {
+      $('dashNextLessonPreview').textContent = stats.allDone
+        ? tr(`أكملت المسار · مراجعة ${ctaNum}: ${ctaMeta.title}`, `Path complete · Review ${ctaNum}: ${ctaMeta.title}`)
+        : tr(`الدرس التالي: ${ctaNum} — ${ctaMeta.title}`, `Next up: ${ctaNum} — ${ctaMeta.title}`);
+    }
+    if ($('dashPathPct')) $('dashPathPct').textContent = `${pct}%`;
+    if ($('dashProgressBar')) $('dashProgressBar').style.width = `${(stats.completedCount / stats.total) * 100}%`;
+    if ($('dashContinueLabel')) {
+      $('dashContinueLabel').textContent = stats.allDone
+        ? tr(`مراجعة الدرس ${ctaNum}`, `Review Lesson ${ctaNum}`)
+        : stats.hasStarted
+          ? tr(`واصل التعلّم (${ctaNum})`, `Continue Learning (${ctaNum})`)
+          : tr(`ابدأ التعلّم (${ctaNum})`, `Start Learning (${ctaNum})`);
+    }
+    if ($('dashOpenPathLabel')) {
+      $('dashOpenPathLabel').textContent = tr('استعرض الـ 20 درساً', 'Browse all 20 lessons');
+    }
+    document.querySelectorAll('#homeDashboardView .dash-cta-arrow, #homeDashboardView .dash-go-arrow').forEach(el => {
+      el.textContent = dirArrow;
+    });
+
+    /* Card 2: Current Lesson */
+    if ($('dashLessonNumBadge')) $('dashLessonNumBadge').textContent = `${activeNum} / ${pad2(stats.total)}`;
+    if ($('dashLessonTitle')) $('dashLessonTitle').textContent = tr('الدرس الحالي', 'Current Lesson');
+    if ($('dashLessonName')) $('dashLessonName').textContent = activeMeta.title;
+    if ($('dashLessonDesc')) {
+      $('dashLessonDesc').textContent = tr(
+        'شاهد تنفيذ الكود بالمشهد المتحرك مع 4 لغات وتمارين تفاعلية.',
+        'Watch animated code execution across 4 languages with interactive exercises.'
+      );
+    }
+    if ($('dashLessonUnit')) {
+      $('dashLessonUnit').textContent = tr(
+        `الوحدة ${activeItem.unitNum}: ${activeItem.unit.title[0]}`,
+        `Unit ${activeItem.unitNum}: ${activeItem.unit.title[1]}`
+      );
+    }
+    if ($('dashLessonAction')) $('dashLessonAction').textContent = tr('افتح الدرس', 'Open lesson');
+
+    /* Card 3: Code Simulator */
+    if ($('dashTraceTitle')) $('dashTraceTitle').textContent = tr('محاكي الكود', 'Code Simulator');
+    if ($('dashTraceDesc')) {
+      $('dashTraceDesc').textContent = tr(
+        'تتبّع المتغيرات والمصفوفات وناتج الطباعة خطوةً بخطوة داخل بيئة محلية معزولة.',
+        'Step through variables, arrays, and output line by line in a local isolated sandbox.'
+      );
+    }
+    if ($('dashTraceMeta')) {
+      $('dashTraceMeta').textContent = tr('تنفيذ محلي + معاينة C++', 'Local trace + C++ preview');
+    }
+    if ($('dashTraceAction')) $('dashTraceAction').textContent = tr('شغّل المحاكي', 'Open simulator');
+
+    /* Card 4: Execution Path / Flowchart */
+    if ($('dashExecTitle')) $('dashExecTitle').textContent = tr('مسار التنفيذ والمخطط', 'Execution Path & Flowchart');
+    if ($('dashExecDesc')) {
+      $('dashExecDesc').textContent = tr(
+        'حوّل الكود إلى مخطط انسيابي تفاعلي واربط كل عقدة بسطرها دون تنفيذ خارجي.',
+        'Turn code into an interactive flowchart and link every node to its source line locally.'
+      );
+    }
+    if ($('dashExecMeta')) $('dashExecMeta').textContent = tr('تحليل ساكن محلي', '100% local static analysis');
+    if ($('dashExecAction')) $('dashExecAction').textContent = tr('افتح المخطط', 'Open flowchart');
+
+    /* Card 5: Flow Scenes */
+    if ($('dashFlowTitle')) $('dashFlowTitle').textContent = tr('مشاهد Flow', 'Flow Scenes');
+    if ($('dashFlowDesc')) {
+      $('dashFlowDesc').textContent = tr(
+        'ابنِ وانسخ أوصاف مشاهد Google Flow تلقائياً من قيم الدرس الحالية بلا API.',
+        'Build and copy Google Flow scene prompts locally from live lesson inputs, no API.'
+      );
+    }
+    if ($('dashFlowMeta')) $('dashFlowMeta').textContent = tr('11 مشهداً مرئياً', '11 visual scenes');
+    if ($('dashFlowAction')) $('dashFlowAction').textContent = tr('افتح المشاهد', 'Open Flow scenes');
   }
 
   function renderPathHero(stats) {
@@ -691,6 +809,7 @@
   function refreshAll() {
     const stats = getPathStats();
     renderModeBar(stats);
+    renderHomeDashboard(stats);
     renderPathHero(stats);
     renderPathUnits(stats);
     renderWorkspaceChrome(stats);
@@ -700,12 +819,48 @@
   /* ---------- الأحداث ولوحة المفاتيح ---------- */
   $('brandLink').addEventListener('click', e => {
     e.preventDefault();
-    setView('path', { focusTarget: true });
+    setView('home', { focusTarget: true });
   });
+
+  if ($('dashContinueBtn')) {
+    $('dashContinueBtn').addEventListener('click', () => {
+      const stats = getPathStats();
+      activateLesson(stats.ctaItem, { focusHeading: true });
+    });
+  }
+
+  if ($('dashOpenPathBtn')) {
+    $('dashOpenPathBtn').addEventListener('click', () => {
+      setView('path', { focusTarget: true });
+    });
+  }
+
+  if ($('dashCardPath')) {
+    $('dashCardPath').addEventListener('click', e => {
+      if (e.target.closest('button')) return;
+      setView('path', { focusTarget: true });
+    });
+  }
+
+  if ($('dashGrid')) {
+    $('dashGrid').addEventListener('click', e => {
+      const card = e.target.closest('[data-dash-target]');
+      if (!card) return;
+      const target = card.dataset.dashTarget;
+      if (target === 'lesson') {
+        const item = getNavLessonTarget(getPathStats());
+        activateLesson(item, { focusHeading: true });
+      } else if (target === 'trace') {
+        if ($('navTraceBtn')) $('navTraceBtn').click();
+      } else if (target === 'exec' || target === 'flow' || target === 'path') {
+        setView(target, { focusTarget: true });
+      }
+    });
+  }
 
   $('modeBar').addEventListener('click', e => {
     const btn = e.target.closest('.mode-tab');
-    if (!btn) return;
+    if (!btn || !btn.dataset.view) return;
     const v = btn.dataset.view;
     if (v === 'lesson') {
       const target = getNavLessonTarget(getPathStats());
@@ -964,6 +1119,7 @@
   }
 
   window.addEventListener('hashchange', () => {
+    if (location.hash === '#trace') return;
     const parsed = parseHash(location.hash);
     if (parsed.view === 'lesson') {
       const target = parsed.item || getPathStats().ctaItem;
@@ -979,6 +1135,12 @@
   /* ---------- التهيئة الأولية واستعادة الحالة بعد التحديث ---------- */
   (function init() {
     const initial = parseHash(location.hash);
+    const saved = findByKey(LS.get(LAST_KEY, ''));
+    if (saved && saved.kind === 'code' && typeof selectLesson === 'function') {
+      selectLesson(saved.id);
+    } else if (saved && saved.kind === 'ai' && window.khatwaAiTrack) {
+      window.khatwaAiTrack.enter(saved.id, { scroll: false });
+    }
     if (initial.view === 'lesson') {
       const target = initial.item || getPathStats().ctaItem;
       activateLesson(target, { focusHeading: false, replaceHash: true });
@@ -987,15 +1149,11 @@
       setView('flow', { focusTarget: false, replaceHash: true });
     } else if (initial.view === 'exec') {
       setView('exec', { focusTarget: false, replaceHash: true });
+    } else if (initial.view === 'path') {
+      setView('path', { focusTarget: false, replaceHash: true });
     } else {
-      /* الصفحة الافتراضية: المسار التعليمي مع حفظ التقدم والدرس الحالي */
-      const saved = findByKey(LS.get(LAST_KEY, ''));
-      if (saved && saved.kind === 'code' && typeof selectLesson === 'function') {
-        selectLesson(saved.id);
-      } else if (saved && saved.kind === 'ai' && window.khatwaAiTrack) {
-        window.khatwaAiTrack.enter(saved.id, { scroll: false });
-      }
-      setView('path', { updateHash: !!location.hash, replaceHash: true, focusTarget: false });
+      /* الصفحة الافتراضية: لوحة بطاقات خُطوة مع حفظ التقدم والدرس الحالي */
+      setView('home', { updateHash: !!location.hash && location.hash !== '#trace', replaceHash: true, focusTarget: false });
     }
   })();
 })();

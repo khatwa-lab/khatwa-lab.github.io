@@ -1395,7 +1395,7 @@
     }
 
     /* ---------- إدارة فتح/إغلاق القسم وإنهاء Worker عند المغادرة ---------- */
-    const otherViewIds = ['learningPathView', 'lessonLayout', 'flowStudioView', 'executionView'];
+    const otherViewIds = ['homeDashboardView', 'learningPathView', 'lessonLayout', 'flowStudioView', 'executionView'];
 
     function openTraceView(opts) {
       const options = opts || {};
@@ -1407,6 +1407,7 @@
         const el = $(id);
         if (el) el.hidden = true;
       });
+      if ($('modeBar')) $('modeBar').hidden = false;
       rootView.hidden = false;
 
       document.querySelectorAll('#modeBar .mode-tab').forEach(btn => {
