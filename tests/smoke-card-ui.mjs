@@ -108,6 +108,21 @@ try{
  await click('kpModeToggle');check('fixed card toggle',await js("document.getElementById('kpOrbitStage').hidden&&!document.getElementById('dashGrid').hidden"));
  await click('dashOpenPathBtn');await until(visible('learningPathView'));check('20 lesson nodes',await js("document.querySelectorAll('#pathUnits [data-open-key]').length"),20);
  check('5 learning units',await js("document.querySelectorAll('#pathUnits [data-unit]').length"),5);
+ await until("document.getElementById('kuStage').classList.contains('ku-orbit')&&document.querySelectorAll('#pathUnitJump .ku-name').length===5");
+ check('five real unit buttons orbit, no duplicates',await js("document.querySelectorAll('#pathUnitJump [data-jump-unit]').length"),5);
+ check('unit orbit brand center links safely',await js("(()=>{const a=document.getElementById('kuBrand');return !a.hidden&&a.href==='https://www.instagram.com/m7.ai.g/'&&a.relList.contains('noopener')&&a.querySelector('img').naturalWidth>0})()"));
+ check('unit orbit labels reflect real module names',await js("[...document.querySelectorAll('#pathUnitJump [data-jump-unit]')].every(b=>b.querySelector('.ku-name').textContent===document.getElementById('unitHead'+b.dataset.jumpUnit).textContent)"));
+ const unitBefore=await js("document.getElementById('kuUnit2').style.getPropertyValue('--ku-x')");await wait(450);check('unit orbit actually moves',await js("document.getElementById('kuUnit2').style.getPropertyValue('--ku-x')")!==unitBefore);
+ await click('kuPause');await until("document.getElementById('kuPause').getAttribute('aria-pressed')==='true'");
+ await click('kuSpeed');check('unit speed 2',await js("document.getElementById('kuSpeedNumber').textContent"),'2×');
+ await click('kuSpeed');check('unit speed 3',await js("document.getElementById('kuSpeedNumber').textContent"),'3×');
+ for(const [num,count] of [[2,3],[3,4],[4,4],[5,5],[1,4]]){
+   await click('kuUnit'+num);await until("!document.getElementById('pathUnit"+num+"').hidden");
+   check('unit '+num+' opens real existing lesson panel',await js("document.querySelectorAll('#pathUnit"+num+" [data-open-key]').length==="+count+"&&document.querySelectorAll('#pathUnits [data-unit]:not([hidden])').length===1&&document.getElementById('kuUnit"+num+"').getAttribute('aria-expanded')==='true'"));
+   await wait(450);
+ }
+ await click('kuMode');check('unit native list toggle',await js("!document.getElementById('kuStage').classList.contains('ku-orbit')&&!document.getElementById('pathUnitJump').hidden"));
+ await click('kuMode');check('unit orbit returns',await js("document.getElementById('kuStage').classList.contains('ku-orbit')"));
  await until("!document.getElementById('kpInnerOrbit').hidden");
  check('compact orbit starts collapsed',await js("document.getElementById('kpInnerStage').hidden&&document.getElementById('kpInnerToggle').getAttribute('aria-expanded')==='false'"));
  await click('kpInnerToggle');
@@ -127,6 +142,8 @@ try{
  await layout('Internal mobile 320',320,850,true);
  await until("document.getElementById('kpInnerOrbit').hidden");
  check('mobile uses native internal navigation',await js("!document.getElementById('modeBar').hidden&&document.getElementById('kpInnerOrbit').hidden"));
+ await until("!document.getElementById('kuStage').classList.contains('ku-orbit')");
+ check('mobile keeps actual unit list',await js("document.getElementById('kuTools').hidden&&!document.getElementById('pathUnitJump').hidden&&document.querySelectorAll('#pathUnitJump [data-jump-unit]').length===5"));
  await layout('Internal desktop restored',1440,1000,false);
  await click('navHomeBtn');await until(visible('homeDashboardView'));
  await click('dashContinueBtn');await until(visible('lessonLayout'));check('first lesson routed',await js("location.hash.includes('io')"));

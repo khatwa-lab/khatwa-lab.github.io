@@ -4234,3 +4234,18 @@ html[lang="en"] .sec-link [data-l="ar"],html:not([lang="en"]) .sec-link [data-l=
 .kp-inner-planet:hover .dash-icon-glass,.kp-inner-planet:focus-visible .dash-icon-glass{transform:scale(1.12)}
 .kp-inner-planet[aria-current="page"] .dash-icon-glass{outline:2px solid var(--clay);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.kp-orbit-stage,.kp-mode-tools,.kp-inner-orbit{display:none!important}}
+
+/* The original five learning-unit buttons also form an accessible orbital picker. */
+.ku-name{display:none}
+.ku-stage.ku-orbit{position:relative;height:324px;isolation:isolate;overflow:hidden}
+.ku-orbit .ku-ring{position:absolute;left:50%;top:50%;width:calc(var(--ku-rx,245px)*2);height:calc(var(--ku-ry,100px)*2);transform:translate(-50%,-50%);border:1px solid color-mix(in srgb,var(--clay) 35%,transparent);border-radius:50%;pointer-events:none}
+.ku-orbit .ku-brand{position:absolute;z-index:3;left:50%;top:50%;width:90px;height:90px;border-radius:50%;transform:translate(-50%,-50%);filter:drop-shadow(0 0 14px var(--clay))}
+.ku-brand img{width:100%;height:100%;object-fit:contain}
+.ku-orbit .path-unit-jump{position:absolute;inset:0;display:block;padding:0;margin:0;width:auto;min-height:0;border:0;background:transparent;box-shadow:none;overflow:visible}
+.ku-orbit .path-unit-jump .unit-jump-pill{position:absolute;z-index:2;left:50%;top:50%;display:grid;justify-items:center;gap:4px;width:152px;min-height:58px;padding:4px;border:0;transform:translate(-50%,-50%) translate3d(var(--ku-x,0),var(--ku-y,0),0);background:none;text-align:center;white-space:normal}
+.ku-orbit .unit-jump-pill .unit-jump-orb{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:color-mix(in srgb,var(--ku-color) 20%,var(--card));color:var(--ink);border:1px solid var(--ku-color);box-shadow:0 0 20px color-mix(in srgb,var(--ku-color) 48%,transparent);font-size:18px;transition:transform .15s}
+.ku-orbit .unit-jump-pill:hover .unit-jump-orb,.ku-orbit .unit-jump-pill:focus-visible .unit-jump-orb{transform:scale(1.12)}
+.ku-orbit .unit-jump-pill[aria-expanded="true"] .unit-jump-orb{outline:2px solid var(--clay);outline-offset:3px}
+.ku-orbit .unit-jump-pill>span:nth-child(2){display:none}
+.ku-orbit .ku-name{display:block;font-size:12px;line-height:1.2;max-width:145px;overflow-wrap:anywhere}
+.ku-wrap .kp-mode-tools{margin-block:4px}

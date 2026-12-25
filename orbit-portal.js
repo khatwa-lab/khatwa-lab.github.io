@@ -172,5 +172,69 @@
     document.addEventListener('khatwa:ui-change',updateInner);
     updateInner();
   }
+  // The five actual unit-jump controls are repositioned, not duplicated.
+  const unitView=$('learningPathView'), unitNav=$('pathUnitJump'), unitStage=$('kuStage'), unitTools=$('kuTools');
+  if(unitView&&unitNav&&unitStage&&unitTools){
+    const unitMode=$('kuMode'),unitPause=$('kuPause'),unitSpeed=$('kuSpeed');
+    const unitColors=['#8B5CF6','#38BDF8','#2DD4BF','#F472B6','#F59E0B'];
+    let unitOrbit=true,unitPaused=false,unitSpeedIdx=0,unitHover=false,unitFocus=false,unitFrame=0,unitLast=0,unitPhase=-Math.PI/2;
+    const unitActive=()=>unitOrbit&&capable.matches&&!reduced.matches;
+    function unitStop(){if(unitFrame)cancelAnimationFrame(unitFrame);unitFrame=0;unitLast=0;}
+    function unitSchedule(){if(!unitFrame&&unitActive()&&!unitView.hidden&&!document.hidden)unitFrame=requestAnimationFrame(unitDraw);}
+    function unitDecorate(){
+      const buttons=[...unitNav.querySelectorAll('[data-jump-unit]')];
+      buttons.forEach((button,index)=>{
+        button.style.setProperty('--ku-color',unitColors[index]); button.id='kuUnit'+button.dataset.jumpUnit;
+        const heading=$('unitHead'+button.dataset.jumpUnit);
+        let title=button.querySelector('.ku-name');
+        if(!title){title=document.createElement('span');title.className='ku-name';button.append(title);}
+        title.textContent=heading?.textContent||button.getAttribute('aria-label');
+      });
+    }
+    function unitLabels(){
+      labelControl(unitMode,unitActive()?tr('عرض القائمة','List view'):tr('العرض المداري','Orbit view'));
+      unitMode.setAttribute('aria-pressed',String(unitActive()));
+      labelControl(unitPause,unitPaused?tr('استئناف الحركة','Resume motion'):tr('إيقاف الحركة','Pause motion'));
+      labelControl(unitSpeed,tr('سرعة الحركة ','Motion speed ')+speeds[unitSpeedIdx]+'×');
+      $('kuSpeedNumber').textContent=speeds[unitSpeedIdx]+'×';
+      unitPause.setAttribute('aria-pressed',String(unitPaused));
+      $('kuPauseGlyph').hidden=unitPaused;$('kuPlayGlyph').hidden=!unitPaused;
+    }
+    function unitSync(){
+      const on=unitActive(),allowed=capable.matches&&!reduced.matches;
+      unitStage.classList.toggle('ku-orbit',on);
+      unitTools.hidden=!allowed;unitPause.hidden=unitSpeed.hidden=!on;
+      $('kuBrand').hidden=$('kuRing').hidden=!on;
+      unitLabels();unitDecorate();
+      if(on)unitSchedule();else unitStop();
+    }
+    function unitDraw(now){
+      unitFrame=0;
+      if(!unitActive()){unitSync();return;}
+      if(unitView.hidden||document.hidden)return;
+      const dt=unitLast?Math.min(now-unitLast,50):16;unitLast=now;
+      if(!unitPaused&&!unitFocus)unitPhase+=dt*.000052*speeds[unitSpeedIdx]*(unitHover?.12:1);
+      const rx=Math.min(270,unitStage.clientWidth*.32),ry=107;
+      unitStage.style.setProperty('--ku-rx',rx+'px');unitStage.style.setProperty('--ku-ry',ry+'px');
+      const buttons=[...unitNav.querySelectorAll('[data-jump-unit]')];
+      buttons.forEach((button,index)=>{
+        const angle=unitPhase+index*2*Math.PI/buttons.length;
+        button.style.setProperty('--ku-x',Math.cos(angle)*rx+'px');button.style.setProperty('--ku-y',Math.sin(angle)*ry+'px');
+      });
+      unitSchedule();
+    }
+    unitMode.addEventListener('click',()=>{unitOrbit=!unitOrbit;unitSync();});
+    unitPause.addEventListener('click',()=>{unitPaused=!unitPaused;unitLabels();});
+    unitSpeed.addEventListener('click',()=>{unitSpeedIdx=(unitSpeedIdx+1)%speeds.length;unitLabels();});
+    unitStage.addEventListener('pointerenter',()=>{unitHover=true;});unitStage.addEventListener('pointerleave',()=>{unitHover=false;});
+    unitStage.addEventListener('focusin',event=>{unitFocus=event.target.matches(':focus-visible');});
+    unitStage.addEventListener('focusout',event=>{if(!unitStage.contains(event.relatedTarget))unitFocus=false;});
+    new MutationObserver(unitDecorate).observe(unitNav,{childList:true});
+    new MutationObserver(()=>{if(unitView.hidden){unitStop();unitHover=unitFocus=false;}else unitSync();}).observe(unitView,{attributes:true,attributeFilter:['hidden']});
+    capable.addEventListener('change',unitSync);reduced.addEventListener('change',unitSync);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)unitStop();else unitSchedule();});
+    document.addEventListener('khatwa:ui-change',unitSync);
+    unitSync();
+  }
   sync();
 })();
