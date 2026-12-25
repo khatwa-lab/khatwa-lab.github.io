@@ -5,7 +5,7 @@ import {mkdtemp,readFile,rm,realpath,stat,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve,dirname,basename,extname,sep} from 'node:path';
 const root=resolve('.');
-const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.wasm':'application/wasm','.json':'application/json','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.ttf':'font/ttf'};
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.wasm':'application/wasm','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.ttf':'font/ttf'};
 const server=createServer(async(req,res)=>{
  try {
   const path=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
@@ -63,6 +63,9 @@ try{
  check('night default',await js("getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()"),'#13121A');
  check('five cards',await js("document.querySelectorAll('#dashGrid .dash-card').length"),5);
  check('signature loaded',await js("document.querySelector('#m7LogoSlot img').naturalWidth>0"));
+ check('original project mark rendered in header',await js("document.querySelector('.brand-icon img').naturalWidth===64&&document.querySelector('.brand-icon img').getAttribute('src')==='khatwa-mark.svg'"));
+ check('project mark is actual favicon',await js("document.querySelector('link[rel=icon]').getAttribute('href')==='khatwa-mark.svg'"));
+ check('header brand remains named and M7 remains separate',await js("!!document.getElementById('brandLink').getAttribute('aria-label')&&document.querySelector('#m7LogoSlot img').getAttribute('src')==='m7-liquid-glass.png'"));
  check('fresh progress',await js("document.getElementById('dashPathCount').textContent.trim()"),'0 / 20');
  await layout('Arabic desktop',1440,1000,false);
  if(process.env.KHATWA_ORBIT_SCREENSHOT) await writeFile(process.env.KHATWA_ORBIT_SCREENSHOT,Buffer.from((await rpc('Page.captureScreenshot',{format:'png'})).data,'base64'));
@@ -165,6 +168,7 @@ try{
  check('actual Python simulator result',await js("document.getElementById('tpConsoleBox').textContent.includes('5')"));
  await click('navHomeBtn');await until(visible('homeDashboardView'));
  await click('uiToggle');await until("document.documentElement.lang==='en'");check('English LTR',await js("document.documentElement.dir"),'ltr');
+ check('project mark survives English translation',await js("document.querySelector('.brand-icon img').naturalWidth===64"));
  check('English home title',await js("document.getElementById('dashHeading').textContent.includes('Learn programming')"));
  await layout('English desktop',1440,1000,false);
  await layout('English mobile 320',320,850,true);

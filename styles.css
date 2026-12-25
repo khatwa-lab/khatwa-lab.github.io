@@ -2219,6 +2219,7 @@ html.i18n-pending body{visibility:hidden;animation:i18n-reveal 0s 2.5s forwards}
 }
 .topbar{border-color:var(--line2)}
 .brand-icon{border-radius:11px}
+.brand-icon:has(img){background:none;border-radius:0}.brand-icon img{display:block;width:100%;height:100%;object-fit:contain}
 .mode-bar{background:var(--card);border-color:var(--line);border-radius:var(--ui-radius)}
 .mode-tab{min-height:44px;border-radius:9px}
 .mode-tab.is-active{background:var(--clay-soft);color:var(--clay)}

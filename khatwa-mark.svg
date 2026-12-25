@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Khatwa — three steps between coding brackets</title>
+  <defs>
+    <linearGradient id="glass" x1="7" y1="4" x2="57" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#34366E"/><stop offset=".48" stop-color="#211D43"/><stop offset="1" stop-color="#14162F"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="4" y1="8" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C4B5FD"/><stop offset=".45" stop-color="#6761AC"/><stop offset="1" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="steps" x1="20" y1="44" x2="46" y2="18" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C084FC"/><stop offset=".48" stop-color="#818CF8"/><stop offset="1" stop-color="#67E8F9"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#glass)" stroke="url(#edge)" stroke-width="2"/>
+  <path d="M18 7h28c5 0 9 4 9 9" fill="none" stroke="#E9D5FF" stroke-opacity=".52" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M16 19 8.8 32 16 45M48 19l7.2 13L48 45" fill="none" stroke="#DCE9FF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 44h8V35h8v-9h8V17" fill="none" stroke="url(#steps)" stroke-opacity=".22" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 44h8V35h8v-9h8V17" fill="none" stroke="url(#steps)" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
