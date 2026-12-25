@@ -4191,3 +4191,12 @@ html[lang="en"] .sec-link [data-l="ar"],html:not([lang="en"]) .sec-link [data-l=
   }
 }
 
+
+/* Reading feedback: only selected prose, no layout changes or pointer interception. */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .reading-guide-prose{position:relative;transform-origin:left center;transition:transform .14s ease}
+  [dir="rtl"] .reading-guide-prose{transform-origin:right center}
+  .reading-guide-prose.reading-guide-active{transform:scale(1.025)}
+  .reading-guide-prose::after{content:"";display:none;position:absolute;pointer-events:none;left:var(--rg-x,0);top:var(--rg-y,0);width:var(--rg-w,0);height:1.5px;border-radius:2px;background:var(--clay);box-shadow:0 0 5px color-mix(in srgb,var(--clay) 55%,transparent)}
+  .reading-guide-prose.reading-guide-active::after{display:block}
+}
